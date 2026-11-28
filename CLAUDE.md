@@ -1,4 +1,4 @@
-# meta-glasses-guide: notes for coding agents
+# bench-spotter: notes for coding agents
 
 - `README.md` is the specification. Build in the order of its "Build order". Do not skip milestone 0: its answers
   can change the design.

@@ -1,8 +1,10 @@
-# meta-glasses-guide
+# bench-spotter
 
 A hands-free guide for bench work. You wear Ray-Ban Meta glasses, look at the thing you are working on, ask a
 question aloud, and hear the answer in the glasses. The answer comes from Claude, which is given a picture of what
 you were looking at and your own notes about the equipment.
+
+The name: a spotter stands beside you, watches the work and tells you what you cannot see for yourself.
 
 **Status (2026-11-28): specification only. No code yet.** This file is the specification the app is built from.
 Where it says "not known", nobody has tried it on real glasses.
@@ -225,8 +227,8 @@ These are the owner's.
 
 | Decision | Proposed |
 |---|---|
-| The app's spoken name for "Hey Meta, start …". Meta asks for a name that is clear when spoken. | "Bench Guide" |
-| The key word that starts a question. | "Guide" |
+| The app's spoken name for "Hey Meta, start …". Meta asks for a name that is clear when spoken. | "Bench Spotter" |
+| The key word that starts a question. | "Spotter" |
 | Which brain. | A, and B only if R10 fails |
 | Keep anything from a session. | No |
 | Licence for this repository. | Not chosen |
