@@ -1,0 +1,50 @@
+# Private notes and per-computer settings: never commit
+CLAUDE.local.md
+*.local.md
+*.local.json
+*.local.yml
+*.local.yaml
+.env
+.env.*
+!.env.example
+Secrets.xcconfig
+*.p8
+*.p12
+*.pem
+*.mobileprovision
+
+# The knowledge folder and anything from a session
+knowledge/
+captures/
+sessions/
+*.wav
+*.m4a
+*.caf
+
+# macOS
+.DS_Store
+
+# Xcode and Swift
+DerivedData/
+build/
+*.xcuserstate
+xcuserdata/
+*.xcworkspace/xcuserdata/
+.swiftpm/
+.build/
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Node and Python (the brain)
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Tools
+.claude/settings.local.json
+.idea/
+.vscode/
