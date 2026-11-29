@@ -7,7 +7,7 @@ The specification is the [README](../README.md). How to build and test: [`ios/RE
 How to get it onto a phone: [setup.md](setup.md). What to do first with glasses: [first-run.md](first-run.md).
 
 **State (2026-11-28):** built. It runs in the iOS simulator against simulated glasses, and 129 tests pass
-there; one more runs only when a fake brain is named, and passes then. Nothing has been tried on a phone or on real glasses. Where this file says "not tried", it means that.
+there; one more runs only when a fake brain is named, and passes then. On 2026-11-29 the app was installed and started on a real iPhone; nothing beyond that has been tried on a phone, and nothing on real glasses. Where this file says "not tried", it means that.
 
 ## Two layers
 
@@ -369,7 +369,7 @@ Pasting the link on the Settings screen is the owner's own act and is kept at on
 
 ## What has not been proven
 
-- Nothing here has run on a phone or with real glasses.
+- Of this, only the install and the start have been done on a phone (2026-11-29). Nothing here has run with real glasses.
 - The Bluetooth voice route, the open microphone, interruptions and the locked phone are written from
   Apple's and Meta's documentation and have only been compiled.
 - The iPhone's new recognisers ran on a Mac, with a made-up voice. The older one has only been compiled.

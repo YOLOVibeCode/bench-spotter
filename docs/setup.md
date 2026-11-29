@@ -3,9 +3,10 @@
 What it takes to build the iPhone app, put it on a phone, connect it to the glasses and pair it with the
 brain. The brain's own setup is in [brain.md](brain.md). How the app is put together: [app.md](app.md).
 
-**State (2026-11-28):** the app builds and runs in the iOS simulator, and it compiles for a real phone with
-signing switched off. Nobody has made a signed build or put the app on a phone yet. The steps for the phone
-below are written from Apple's and Meta's documentation. Correct them when you have done them.
+**State (2026-11-29):** the app builds and runs in the iOS simulator. A signed build was made with automatic
+signing, installed with `devicectl` on a real iPhone (iOS 27) and started there. Steps 2, 3 and 5 below are
+corrected from that. Not yet done on a phone: pairing with the brain, a session, the glasses (steps 4 and 6 to 9
+are still written from Apple's and Meta's documentation).
 
 ## What only the owner can do
 
@@ -90,17 +91,29 @@ open BenchSpotter.xcodeproj
 In Xcode: choose the scheme `BenchSpotter` and your phone, look under Signing & Capabilities that your team
 is chosen and no error is shown, and press Run.
 
-From the command line it should be (not tried):
+From the command line (done on 2026-11-29):
 
 ```
+xcrun devicectl list devices
 xcodebuild build -project BenchSpotter.xcodeproj -scheme BenchSpotter \
-    -destination 'generic/platform=iOS' -derivedDataPath build/derived \
+    -destination 'platform=iOS,id=<the phone's 36-character UDID>' -derivedDataPath build/derived \
     -clonedSourcePackagesDirPath build/packages -packageCachePath build/package-cache \
     -allowProvisioningUpdates
-xcrun devicectl list devices
 xcrun devicectl device install app --device <the phone's identifier> \
     build/derived/Build/Products/Debug-iphoneos/BenchSpotter.app
+xcrun devicectl device process launch --device <the phone's identifier> <your app identifier>
 ```
+
+What went wrong on the way, so you can skip it:
+
+- `xcodebuild` wants the phone's UDID in the destination, not the identifier that `devicectl list devices`
+  shows first. Check that the row you pick is a phone: a simulator can show up in that list.
+- "No profiles for ..." together with "Unable to log in with account": Xcode's Apple account login had
+  expired. Xcode, Settings, Accounts, sign in again, then build again. With a paid team, automatic signing then
+  made the development certificate and the profile by itself.
+- Launch refused while the phone was locked. Unlock it and launch again.
+- "Developer Mode disabled" in `devicectl`: step 3 above. The switch shows only after the phone has been
+  connected to a Mac with Xcode.
 
 Always pass the three path options. Without them `xcodebuild` writes into the Library folder of your home.
 

@@ -6,7 +6,7 @@ The specification is the [README](../README.md) at the top of the repository. Th
 **State (2026-11-28):** built: the glasses layer, the voice layer, the session runner and the four screens.
 Inside the app on a simulator, against simulated glasses, there are 130 tests: 129 pass, and one more is
 skipped unless a fake brain is named (it passes then). SpotterCore has 239 tests on the Mac, two of which
-run only when a fake brain is named. Nothing has been tried on real glasses or on a phone. How the app is put together, its settings and its tones: [`docs/app.md`](../docs/app.md).
+run only when a fake brain is named. The app has been installed and started on a real iPhone (2026-11-29); nothing else has been tried on a phone, and nothing on real glasses. How the app is put together, its settings and its tones: [`docs/app.md`](../docs/app.md).
 
 ## What is here
 
