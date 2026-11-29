@@ -499,4 +499,50 @@ final class RunnerTests: GlassesTestCase {
         let ended = await waitUntil(seconds: 5) { [brain = rig.brain] in brain.starts == brain.ends }
         XCTAssertTrue(ended, "what the brain began was ended: \(rig.brain.starts) starts, \(rig.brain.ends) ends")
     }
+
+    // MARK: - A problem of the glasses in the middle of a session, as the Session screen shows it
+
+    func testTheLineAboutARecogniserThatCouldNotStartGoesWhenItListensAgain() async throws {
+        // The glasses' recogniser is tried again after one second here, not after ten.
+        rig = try RunnerRig(link: link) { $0.glasses.speechRetrySeconds = 1 }
+        let runner = rig.runner!
+        await runner.start()
+        XCTAssertEqual(runner.phase, .running, "the session did not start: \(runner.problem?.say ?? "no problem given")")
+        try await rig.reach("The session should be listening.") { $0.state == .idle }
+        let listening = await glassesListen()
+        XCTAssertTrue(listening, "the glasses' recogniser is not listening")
+        XCTAssertNil(runner.glassesProblem)
+
+        // The glasses drop out of reach. While they are away, the microphone stops being allowed.
+        glasses.switchOff()
+        try await rig.reach("Glasses out of reach should sound like a lost connection.") { $0.state == .connectionLost }
+        SimulatedGlasses.allow(.microphone, false)
+        glasses.switchOn()
+        try await rig.reach(timeout: 10, "The session should come back with the glasses.") { $0.state == .idle }
+
+        // The new session cannot listen: the error tone, and a red line on the Session screen.
+        let shown = await waitUntil(seconds: 5) { await runner.glassesProblem == .microphoneNotAllowed }
+        XCTAssertTrue(shown, "a recogniser that could not start again is not on the screen: \(String(describing: runner.glassesProblem))")
+        XCTAssertFalse(glasses.isListening)
+        let toned = await waitUntil(seconds: 3) { [recorder = rig.recorder] in recorder.events.contains("tone:error") }
+        XCTAssertTrue(toned, "\(rig.recorder.events.suffix(6))")
+
+        // Allowed again. The recogniser is tried again and listens, and the line goes: the problem is over.
+        SimulatedGlasses.allow(.microphone, true)
+        let again = await glassesListen(true, within: 5)
+        XCTAssertTrue(again, "the recogniser was not tried again")
+        let gone = await waitUntil(seconds: 3) { await runner.glassesProblem == nil }
+        XCTAssertTrue(gone, "the line stayed although the recogniser listens again: \(String(describing: runner.glassesProblem))")
+        let now = await link.status
+        XCTAssertNil(now.problem, "the status still names a problem that is over")
+        // The same session all along, and it hears the wearer.
+        XCTAssertEqual(runner.sessions, 1)
+        XCTAssertEqual(runner.phase, .running)
+        let link = self.link!
+        await waitUntil(seconds: 5) { (try? link.camera.frameJPEG(maxSide: 64)) != nil }
+        glasses.say("Okay Spotter what is this part", final: true)
+        try await rig.reach("A question should be answered after the recogniser came back.") { $0.turns == 1 && $0.state == .idle }
+        XCTAssertNil(runner.glassesProblem)
+        await runner.stop()
+    }
 }

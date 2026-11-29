@@ -69,6 +69,10 @@ struct WhatYouCanSay {
         // "Yes", "no", a reading, "it says ..." | After the guide asked for it, for two minutes
         Row("yes, after a yes-or-no question", in: Situation.walk(expect: .yesno), "Yes.", [.reply("Yes.")]),
         Row("no, with a few more words", in: Situation.walk(expect: .yesno), "No, it's still there.", [.reply("No, it's still there.")]),
+        Row("I do, to \"Do you hear the tone?\"", in: Situation.walk(expect: .yesno), "I do.", [.reply("I do.")]),
+        Row("I don't hear it", in: Situation.walk(expect: .yesno), "I don't hear it.", [.reply("I don't hear it.")]),
+        Row("I can't, written with a curly apostrophe", in: Situation.walk(expect: .yesno), "I can\u{2019}t.",
+            [.reply("I can\u{2019}t.")]),
         Row("a reading in words", in: Situation.walk(expect: .reading), "Three point three volts.",
             [.wake, .reply("Three point three volts.")]),
         Row("a reading in digits", in: Situation.walk(expect: .reading), "3.3 volts", [.wake, .reply("3.3 volts")]),
@@ -83,6 +87,11 @@ struct WhatYouCanSay {
         Row("a long reply with the key word", in: Situation.walk(expect: .yesno, endedAgo: 30),
             "Okay Spotter, yes well it went away when I pushed the plug in but then it came back a moment later",
             [.wake, .reply("yes well it went away when I pushed the plug in but then it came back a moment later")]),
+        Row("a long reply that starts with I can needs the key word", in: Situation.walk(expect: .yesno, endedAgo: 30),
+            "I can hear it but only when I push the plug in all the way", []),
+        Row("the same long reply with the key word", in: Situation.walk(expect: .yesno, endedAgo: 30),
+            "Okay Spotter, I can hear it but only when I push the plug in all the way",
+            [.wake, .reply("I can hear it but only when I push the plug in all the way")]),
         Row("a yes when a reading was asked for is not taken", in: Situation.walk(expect: .reading, endedAgo: 30), "Yes.", []),
 
         // "Say that again" | After an answer
@@ -223,6 +232,11 @@ struct WhatIsNotActedOn {
         // Room chatter
         Row("room chatter", "Pass me the small screwdriver, would you?", []),
         Row("room chatter in a walkthrough", in: Situation.walk(), "Pass me the small screwdriver, would you?", []),
+        Row("bench talk that starts with I, while the guide waits for a yes or a no", in: Situation.walk(expect: .yesno),
+            "I need the other screwdriver.", []),
+        Row("more bench talk that starts with I", in: Situation.walk(expect: .yesno), "I think this is the wrong board.", []),
+        Row("I do, when the guide asked nothing", in: Situation.walk(), "I do.", []),
+        Row("I can't, when the guide asked for a reading", in: Situation.walk(expect: .reading), "I can't.", []),
         Row("a sentence that begins with next", in: Situation.walk(),
             [.partial(0, "Next"), .final(0.8, "Next to it is a red wire.")], []),
         Row("a sentence that only mentions the spotter", in: Situation.walk(), "I spotted a crack near the spanner.", []),
@@ -524,10 +538,35 @@ struct ReplyShapes {
     @Test("yes or no", arguments: [
         ("yes", true), ("yeah", true), ("yep it did", true), ("um yes", true), ("it did", true), ("correct", true),
         ("no", false), ("nope", false), ("no it's still there", false), ("it didn't", false), ("not yet", false),
+        // "Not" in a word of its own turns a yes into a no.
+        ("it has not", false), ("it was not", false), ("they are not", false), ("they do not", false),
     ])
     func yesOrNo(_ text: String, _ yes: Bool) {
         #expect(ReplyGrammar.yesOrNo(Words.words(text)) == yes)
         #expect(ReplyGrammar.fits(Words.words(text), expect: .yesno, maxWords: 10))
+    }
+
+    /// How people answer "Do you hear the tone?".
+    @Test("yes or no, said with I", arguments: [
+        ("I do", true), ("I can", true), ("I did", true), ("I have", true), ("I hear it", true), ("I see it", true),
+        ("I can hear it now", true), ("um, I do", true),
+        ("I don't", false), ("I can't", false), ("I do not", false), ("I cannot", false), ("I didn't", false),
+        ("I haven't", false), ("I don't hear it", false), ("I did not", false), ("I have not", false), ("I can not", false),
+        ("well, I can't see it", false), ("I don\u{2019}t", false),
+    ])
+    func yesOrNoWithI(_ text: String, _ yes: Bool) {
+        #expect(ReplyGrammar.yesOrNo(Words.words(text)) == yes)
+        #expect(ReplyGrammar.fits(Words.words(text), expect: .yesno, maxWords: 10))
+    }
+
+    @Test("bench talk that merely starts with I is not a yes or a no", arguments: [
+        "I need the other screwdriver", "I think this is the wrong board", "I'll get the meter", "I wonder where the probe went",
+        "I", "I'm not sure",
+    ])
+    func talkThatStartsWithI(_ text: String) {
+        #expect(ReplyGrammar.yesOrNo(Words.words(text)) == nil)
+        #expect(!ReplyGrammar.fits(Words.words(text), expect: .yesno, maxWords: 10))
+        #expect(!ReplyGrammar.fits(Words.words(text), expect: .choice, maxWords: 10))
     }
 
     @Test("not a yes or a no", arguments: ["next to it", "the red one", "three volts", "maybe", "what"])
@@ -569,5 +608,8 @@ struct ReplyShapes {
     @Test("too long is not a reply")
     func tooLong() {
         #expect(!ReplyGrammar.fits(Words.words("yes it went away when I pushed the plug in"), expect: .yesno, maxWords: 5))
+        #expect(ReplyGrammar.fits(Words.words("I can hear it"), expect: .yesno, maxWords: 5))
+        #expect(!ReplyGrammar.fits(Words.words("I can hear it when the plug is in"), expect: .yesno, maxWords: 5))
+        #expect(!ReplyGrammar.fits(Words.words("I don't hear it with the plug in"), expect: .yesno, maxWords: 5))
     }
 }

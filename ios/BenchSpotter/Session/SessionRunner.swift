@@ -106,7 +106,8 @@ final class SessionRunner {
     private(set) var snapshot: LoopSnapshot?
     /// Why the last start failed.
     private(set) var problem: SessionProblem?
-    /// The newest thing the glasses complained about while a session ran.
+    /// The newest thing the glasses complained about while a session ran. It follows the link's status: it is
+    /// gone again when the part that complained says the problem is over.
     private(set) var glassesProblem: GlassesProblem?
     /// The iPhone's recogniser stopped while a session ran.
     private(set) var hearingProblem: SessionProblem?
@@ -358,6 +359,12 @@ final class SessionRunner {
             Task { [weak self] in
                 for await problem in problems { await self?.took(problem, in: id) }
             })
+        tasks.append(
+            Task { [weak self] in
+                // The red line on the Session screen. One stream brings a problem and takes it away again, in
+                // the order in which that happened.
+                for await status in await link.statuses() { self?.show(status.problem, in: id) }
+            })
         var watcher: PathWatcher?
         if all.voice.watchNetwork {
             let reachable: AsyncStream<Bool>
@@ -505,16 +512,23 @@ final class SessionRunner {
     }
 
     /// The glasses complained in the middle of a session. The wearer hears the error tone, not more often
-    /// than every ten seconds; the sentence is on the screen. Nothing is spoken: the loop owns the voice.
+    /// than every ten seconds; the sentence is on the screen (`show`). Nothing is spoken: the loop owns the
+    /// voice.
     private func took(_ problem: GlassesProblem, in id: Int) async {
         guard let running = current, running.id == id else { return }
-        glassesProblem = problem
         switch problem {
         case .tooHot, .batteryLow, .cameraFailed, .sessionFailed, .cameraNotAllowed, .microphoneNotAllowed, .speechUnavailable:
             await errorTone(in: running)
         default:
             break
         }
+    }
+
+    /// What the link's status says is wrong with the glasses now. It is there from the moment the glasses
+    /// complain, and `nil` again when the problem is over: a recogniser that could not start listens again.
+    private func show(_ problem: GlassesProblem?, in id: Int) {
+        guard current?.id == id, glassesProblem != problem else { return }
+        glassesProblem = problem
     }
 
     private func errorTone(in running: Running) async {

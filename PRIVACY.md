@@ -10,12 +10,17 @@ the source beside each; check the source, because they change.
 | From | To | What | When |
 |---|---|---|---|
 | Glasses | iPhone app | The camera stream, stills, and either speech as text or microphone sound, depending on the hearing set-up. | Only while a session runs. The wearer starts and ends it. |
-| iPhone app | The brain on the owner's Mac | The words of a question or reply as text, one picture (JPEG, at most 1,280 pixels on the long side at the app's default setting) with most messages, and a session id. The desk client on the Mac sends a picture file as it is, with any place and time stored in it. | When the wearer asks, says "next", "look", or answers the guide. Over the owner's private network only. The brain does not encrypt this link: use a network that encrypts by itself (a VPN), not a shared Wi-Fi. |
+| iPhone app | The brain on the owner's Mac | The words of a question or reply as text, one picture (JPEG, at most 1,280 pixels on the long side at the app's default setting) with most messages, and a session id. The desk client on the Mac sends a picture file as it is, with any place and time stored in it. | When the wearer asks, says "next", "look", or answers the guide; also at a double tap or a short press of the capture button. For 12 seconds after an answer, and for two minutes after the guide asked something, speech with no key word is taken as the wearer's, whoever spoke, and is sent with a picture. Over the owner's private network, when the owner pairs the phone with a private address: the app asks before it takes a pairing link and warns when the address is not private. The brain does not encrypt this link: use a network that encrypts by itself (a VPN), not a shared Wi-Fi. |
 | The brain | Claude (Anthropic), through the owner's own Claude Code | The same words and picture, the rules for the guide, and the parts of the knowledge folder that Claude reads to answer. | With each message. |
 | Claude | The brain, then the app, then the glasses | The answer as text. The app turns it into speech on the phone. | With each answer. |
 
 No sound is sent to the brain or to Claude. Speech becomes text on the glasses (Meta's recognition) or on the
-iPhone (Apple's recognition, on the device).
+iPhone (Apple's recognition, on the device). One exception, in debug builds only: the switch "Hear through this
+phone's microphone" on the Simulated glasses screen uses Meta's test kit with Apple's recogniser as that kit sets
+it up, which may send the voice to Apple.
+
+A still or a photo is made again from its pixels on the phone before it is sent, so nothing the glasses wrote
+into the file beside the picture (place, time, device) leaves the phone.
 
 ## What is kept, and where
 
@@ -40,7 +45,9 @@ a service only to provide what the wearer asked for.
 
 ## Deleting
 
-- **Phone:** delete the app. That removes the settings and the Keychain entry.
+- **Phone:** in the app's Settings press "Forget the brain", then delete the app. Deleting the app alone leaves
+  the brain's address and token in the phone's Keychain (iOS keeps them); the app removes such a left-over at its
+  first start after it is installed again.
 - **Mac:** stop the brain. Delete `~/.config/bench-spotter/`, and the `token` beside any other settings file you used. If you paired a phone, delete the pairing link from any clipboard history tool.
 - **Anthropic:** what was sent through Claude Code is deleted on Anthropic's schedule above. The setting is in the
   Claude account's settings, under Privacy.

@@ -236,6 +236,7 @@ struct GlassesStatus: Sendable, Equatable {
     var inputsActive = false
     /// The microphones' sound rides on the camera stream.
     var streamAudio = false
-    /// The last thing that went wrong. Cleared when a session starts.
+    /// The last thing that went wrong. Cleared when a session starts, and when the part that reported it says
+    /// that it is over (`GlassesLink.resolve`).
     var problem: GlassesProblem?
 }

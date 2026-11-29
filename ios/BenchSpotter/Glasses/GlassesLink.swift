@@ -115,6 +115,15 @@ actor GlassesLink: GlassesEvents {
         note(problem)
     }
 
+    /// The part that reported a problem says that it is over: the glasses' recogniser listens again, for one.
+    /// The problem leaves the status, and with it the line on the Session screen. A newer problem that has
+    /// taken its place there stays.
+    func resolve(_ problem: GlassesProblem) {
+        guard current.problem == problem else { return }
+        current.problem = nil
+        publish()
+    }
+
     var status: GlassesStatus {
         watch()
         return current

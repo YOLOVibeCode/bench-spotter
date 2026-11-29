@@ -3,17 +3,26 @@ import Foundation
 /// The shapes of an answer to the guide's own question (README: "Yes", "no", a reading, "it says ...").
 ///
 /// Which shape is accepted depends on what the guide said it expects:
-/// - `yesno`: short, and it starts with yes or no ("yes", "no it's still there", "it did").
+/// - `yesno`: short, and it starts with yes or no ("yes", "no it's still there", "it did", "I do", "I can't",
+///   "I don't hear it").
 /// - `reading`: short, and it has a number in it ("three point three volts") or says what a screen shows
 ///   ("it says low battery").
 /// - `choice`: short, and it picks one ("the first one", "both"), or uses a word the guide just offered.
 public enum ReplyGrammar {
     static let yes: Set<String> = ["yes", "yeah", "yep", "yup", "correct", "affirmative", "right", "sure"]
     static let no: Set<String> = ["no", "nope", "nah", "negative"]
-    private static let yesLeads: Set<String> = ["it did", "it does", "it is", "it has", "it was", "they are", "they do"]
+    /// How a reply may begin when it is a yes with no "yes" in it. To "Do you hear the tone?" people say "I do",
+    /// "I can", "I hear it". These are only the first two or three words: "I need the other screwdriver" begins
+    /// with none of them.
+    private static let yesLeads: Set<String> = [
+        "it did", "it does", "it is", "it has", "it was", "they are", "they do",
+        "i do", "i can", "i did", "i have", "i hear it", "i see it",
+    ]
+    /// The same for a no. A no is looked for first, so "I do not" is not taken for "I do".
     private static let noLeads: Set<String> = [
         "it didn't", "it doesn't", "it isn't", "it hasn't", "it wasn't", "it did not", "it does not", "it is not",
-        "not yet", "they aren't", "they don't",
+        "it has not", "it was not", "not yet", "they aren't", "they don't", "they are not", "they do not",
+        "i don't", "i can't", "i cannot", "i didn't", "i haven't", "i do not", "i can not", "i did not", "i have not",
     ]
     private static let softeners: Set<String> = ["um", "uh", "er", "oh", "well", "so", "okay"]
     private static let readingVerbs: Set<String> = ["says", "say", "reads", "read", "reading", "shows", "showing", "displays"]
@@ -53,7 +62,7 @@ public enum ReplyGrammar {
             let two = rest.prefix(2).joined(separator: " ")
             let three = rest.prefix(3).joined(separator: " ")
             if noLeads.contains(two) || noLeads.contains(three) { return false }
-            if yesLeads.contains(two) { return true }
+            if yesLeads.contains(two) || yesLeads.contains(three) { return true }
         }
         return nil
     }

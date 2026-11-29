@@ -27,7 +27,7 @@ test uses the plan. What they cover, file by file: [`docs/brain.md`](brain.md#te
 
 ## The app's logic: `ios/scripts/core-test.sh`
 
-182 tests of `ios/Packages/SpotterCore` on the Mac: the words the app listens for, the windows for follow-ups
+239 tests of `ios/Packages/SpotterCore` on the Mac: the words the app listens for, the windows for follow-ups
 and replies, the filter for the guide's own voice, the end of a question, the sentences handed to the voice,
 the brain client over real HTTP against a small server inside the test, and the session loop with made-up
 glasses, a made-up recogniser and a clock the test moves by hand. No simulator, no sound, no kit.
@@ -36,18 +36,21 @@ Anything after the script's name goes to `swift test`, for example `--filter Int
 
 ## The app on simulated glasses: `ios/scripts/test.sh`
 
-111 tests that run inside the app on a simulator, against Meta's Mock Device Kit: start, pause, fold, glasses out
+130 tests that run inside the app on a simulator, against Meta's Mock Device Kit (129 by themselves, and one
+more with a fake brain named, below): start, pause, fold, glasses out
 of reach and back, pictures, speech as text, taps, the session runner with a whole walkthrough, the settings,
 the pairing link, the First run checks and every screen. The script makes its own simulator
 (`BenchSpotter-Test`) and uses no other. What each test file checks, and the rules for writing more:
 [`ios/README.md`](../ios/README.md#what-the-tests-cover).
 
-Build products go to `ios/build/` (git-ignored); set `BENCH_SPOTTER_BUILD_DIR` to put them elsewhere.
+Build products go to `ios/build/` (git-ignored); set `BENCH_SPOTTER_BUILD_DIR` to put them elsewhere. The last
+line of a run reads `N passed, N failed, N skipped, N lost`; a test is lost when the app crashed under it, and
+that fails the run.
 
 ## The app and the brain together
 
 One test sends a walkthrough from the simulated glasses through the app to the repository's fake brain over
-real HTTP. The fake brain needs no Claude. Make up a token for the test:
+real HTTP. The fake brain needs no Claude. Make up a token for the test, 16 characters or more:
 
 ```
 cd brain && npm run fake -- --port 8791 --token <test token>
@@ -55,7 +58,9 @@ TEST_RUNNER_BENCH_SPOTTER_BRAIN_URL=http://127.0.0.1:8791 TEST_RUNNER_BENCH_SPOT
     ios/scripts/test.sh -only-testing:BenchSpotterTests/BrainCrossTests
 ```
 
-Without the two variables that test is skipped and says why.
+Without the two variables that test is skipped and says why. It asks the brain's `/health` first and sends
+nothing else unless the answer says it is the fake brain. Two of SpotterCore's tests do the same with
+`BENCH_SPOTTER_BRAIN_URL` and `BENCH_SPOTTER_BRAIN_TOKEN` set for `ios/scripts/core-test.sh`.
 
 ## The iPhone's recogniser, on the Mac
 

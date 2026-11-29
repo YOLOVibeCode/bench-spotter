@@ -7,9 +7,10 @@ step at a time.
 
 The name: a spotter stands beside you, watches the work and tells you what you cannot see for yourself.
 
-**Status (2026-11-28): being built. Nothing has been tried on real glasses.** This file is the specification. The
-section [State](#state) says what exists and how far each part has been proven. Where it says "not known", nobody
-has tried it on real glasses.
+**Status (2026-11-28): built and tested without glasses. Nothing has been tried on a phone or on real glasses.**
+The brain and the desk client can be used from a terminal today. The app passes its tests on simulated glasses.
+This file is the specification. The section [State](#state) says what exists and how far each part has been
+proven. Where it says "not known", nobody has tried it on real glasses.
 
 Not affiliated with Meta, Ray-Ban or Anthropic.
 
@@ -47,20 +48,21 @@ walkthrough.
 
 | Say | When | What happens |
 |---|---|---|
-| *Key word*, then a question | Any time | A picture is taken at the end of the question. Answer in one to three sentences. |
+| *Key word*, then a question | Any time the guide is not speaking | A picture is taken at the end of the question. Answer in one to three sentences. While the guide speaks, only "stop" and "goodbye" are acted on. |
 | *Key word*, guide me through ... | Any time | A walkthrough starts: "Step 1 of N". |
-| A follow-up with no key word | For 12 seconds after an answer | Treated as a question about the same thing. |
+| A follow-up with no key word | For 12 seconds after an answer, from two seconds after the guide stopped speaking | Treated as a question about the same thing. A picture goes with it. |
 | "Next" (also "done", "okay") | In a walkthrough | The next step. A fresh picture goes with it. |
 | "Go back" | In a walkthrough | The step before. |
 | "Where was I" | In a walkthrough | The current step again, and what comes after. |
 | "Look" | In a walkthrough, or after the key word | A fresh picture; the guide says what it sees and whether the step looks right. |
-| "Yes", "no", a reading ("three point three volts"), "it says ..." | After the guide asked for it, for two minutes | The answer to the guide's question. After two minutes it needs the key word. |
+| "Yes", "no", "I do", "I can't", a reading ("three point three volts"), "it says ..." | After the guide asked for it, for two minutes, from two seconds after the guide stopped speaking | The answer to the guide's question. After two minutes it needs the key word. A reply that is word for word what the guide just said needs the key word too. |
 | "Say that again" | After an answer | The last answer is repeated from the phone. Nothing is sent. |
 | "Tell me more" | After an answer | The longer answer, up to eight sentences. |
 | "Leave this walk" | In a walkthrough | The walkthrough ends. The guide remembers where it was if you come back, until the session ends or the brain is restarted. |
 | *Key word*, "stop" | While the guide is speaking | It stops speaking. |
 | *Key word*, "goodbye" (also "end session") | Any time | The session ends. |
 | Double tap on the temple | Any time | Stops the answer if one is being spoken; otherwise "next" in a walkthrough, "look" outside one. |
+| Short press of the capture button | Any time | "Look": a fresh picture goes to the guide. |
 
 The guide never hears a bare "next" outside a walkthrough, and a bare "yes" only while it is waiting for an answer
 to its own question. It does not act on its own voice.
@@ -97,6 +99,7 @@ to its own question. It does not act on its own voice.
 | The API brain (brain B). | R10 fails with brain A on the owner's ears, and the owner says yes to pay-per-use. |
 | A careful answer on request ("think it through"), from a slower model. | The fast model gives a loose or wrong answer in real use. |
 | A second knowledge folder, for other kinds of work. | The owner uses the guide away from this bench. |
+| A camera that is started for each question, in place of one that stays on. | An hour at two frames a second still empties the glasses (U4). |
 
 ### Out of scope
 
@@ -168,9 +171,10 @@ it on a timer.
 **The key word.** One setting, with a list of spellings the recogniser may write for it. Outside a walkthrough
 nothing is acted on without it, except a follow-up in the 12 seconds after an answer.
 
-**The guide's own voice.** The glasses' microphones hear the answer being spoken. While it speaks, and for a short
-time after, the app acts only on the key word followed by "stop", and it drops any text that matches what it just
-said.
+**The guide's own voice.** The glasses' microphones hear the answer being spoken. While it speaks, and for two
+seconds after, the app acts only on the key word followed by "stop" or "goodbye" (the two may arrive as two pieces
+of text), and it drops text that repeats a run of what it just said, word for word. A question after the key word
+while the guide is speaking is dropped without a sound; whether it should stop the voice instead is an open decision.
 
 **The picture: two ways behind one setting, and a third on request.**
 
@@ -187,7 +191,15 @@ again", "where was I", "go back" or "tell me more". Pictures are sent at no more
 glasses.
 
 **Tones.** Six short generated tones (listening, heard, working, error, connection lost, ended), played on one
-audio engine that runs for the whole session.
+audio engine that runs for the whole session. The listening tone comes when the brain, the glasses and the
+recogniser are all ready. A pause sounds like a lost connection, and coming back sounds like listening. An answer
+that the brain cut off gets the connection-lost tone and "The answer was cut off."; an answer with no words gets
+the error tone.
+
+**A step never moves on unheard.** Nothing is sent, and no picture is taken, while the session waits (a pause,
+glasses out of reach, no network). An answer that arrives while it may not be spoken is spoken afterwards when
+nothing of it had been heard. A step that arrived in full and was then displaced by a new question is spoken
+first, and the answer to the question after it. Only the key word and "stop" drop it.
 
 **Screens.** The app is used with the phone in a pocket; the screens are for setup and fault-finding.
 
@@ -339,6 +351,17 @@ recogniser on synthetic speech that was 0.7 to 1.7 seconds.
 against the Mock Device Kit passed in 44 seconds: stream, still, speech text, double tap, pause, fold, heat, denied
 permission.
 
+**The brain as built, the same evening.**
+
+- The manual check on made-up notes (`npm run check:live`) passed R11 to R15 and its picture question twice in a
+  row on the fast setting and once on the careful one, on the rules as they are now. First words with no look-up:
+  0.4 to 0.6 seconds in the middle, 1.5 to 1.8 seconds at the slowest. The runs, and the one that failed before the
+  last rule change, are in `docs/brain.md`.
+- The three examples in [The goal](#the-goal) were asked through the desk client in the owner's real knowledge
+  folder, with a real picture: each started the right walkthrough and kept its place through side questions,
+  "look", a change of walkthrough and coming back. With four files of notes read at the start, first words came
+  after 0.6 to 1.8 seconds, and after 3.7 to 4.9 seconds when the guide looked something up first.
+
 ## Not known yet
 
 Each of these can change which setting is right. They are in the order to test them. The *First run* screen has a
@@ -349,7 +372,7 @@ check for each one marked there.
 | U1 | With the phone locked in a pocket, do the session, the camera and the hearing keep running, in each of the three hearing set-ups? | R1 depends on it. | First run |
 | U2 | Which link carries the camera on the owner's glasses? While it runs, can the phone still reach the brain, and how long does the change take? | If the phone joins the glasses' Wi-Fi, the brain must be reached over the mobile network. | First run |
 | U3 | Can a stream frame or a stream still read small print (chip markings, labels) at bench distance? How large and how late is the still? | Decides the picture way, and whether "read that" is needed. | First run |
-| U4 | How long do the glasses last, and how warm do they get, with the camera ready for an hour? | Decides between a camera that stays on and one started per question. | First run |
+| U4 | How long do the glasses last, and how warm do they get, with the camera ready for an hour? | Decides the frame rate of the camera that stays on. A camera started per question is not built (see Later). | First run |
 | U5 | How does each recogniser write the key word, part names and numbers? How long after the last word does its final text come? | Decides the hearing set-up and the key word's spellings. | First run |
 | U6 | How much of its own voice does the app hear, and can "stop" get through while it speaks? | Decides whether an answer can be interrupted by voice or only by a double tap. | First run |
 | U7 | How long from the end of a question to the first spoken word, on the glasses, with each model setting? How much of the plan's allowance does an hour use? | R10, and the choice of model. | First session |
@@ -365,12 +388,16 @@ the owner has done the "proven when" line wearing the glasses. Until then every 
 
 | Part | Built | Tested without glasses | Proven when |
 |---|---|---|---|
-| Brain: calls, events, brain A, fake brain, state line, restart with the walkthrough kept | | | The three examples run from the desk client against the owner's notes. |
-| Desk client | | | The owner has walked one procedure with it. |
-| SpotterCore: words, windows, own-voice filter, sentences, brain client, the session loop | | | Ten questions at the bench with the phone in a pocket (R2 to R9). |
-| App: glasses session, stream, still, hearing set-ups, speaking, tones | | | A 30-minute session without the phone being touched (R1), including a walkthrough (R11 to R14). |
-| First run screen | | | U1 to U6 and U9 are answered in the table above. |
-| Start by voice, double tap, capture button | | | A session starts and ends with the phone never leaving the pocket. |
+| Brain: calls, events, brain A, fake brain, state line, restart with the walkthrough kept | 2026-11-28 | 429 tests with no Claude. The manual check with the real Claude Code on made-up notes passed R11 to R15 twice on the fast setting and once on the careful one. | The three examples run from the desk client against the owner's notes. Done once by the builder on 2026-11-28; the owner has not done it yet. |
+| Desk client | 2026-11-28 | Inside the brain's 429 tests. | The owner has walked one procedure with it. |
+| SpotterCore: words, windows, own-voice filter, sentences, brain client, the session loop | 2026-11-28 | 239 tests on the Mac; two of them run against the repository's fake brain when one is named. | Ten questions at the bench with the phone in a pocket (R2 to R9). |
+| App: glasses session, stream, still, hearing set-ups, speaking, tones | 2026-11-28 | 130 tests inside the app on a simulator against Meta's Mock Device Kit: 129 pass by themselves, one more with the fake brain named. Unsigned builds for a phone succeed. The phone's sound in the headset way, a locked phone and Apple's recognisers on a phone were compiled and nothing more. | A 20-minute session without the phone being touched (R1), including a walkthrough (R11 to R14). |
+| First run screen | 2026-11-28 | Every check runs to its end on simulated glasses, with its time cut short. | U1 to U6 and U9 are answered in the table above. |
+| Start by voice, double tap, capture button | 2026-11-28 | On simulated glasses, with the app in front. | A session starts and ends with the phone never leaving the pocket. |
+
+Two reviews, of the brain and of the app, each found defects, had every finding checked by a second reviewer who
+tried to refute it, and fixed the confirmed ones with a test that fails without the fix. What they left open is
+in [Open decisions](#open-decisions) and in the documents under `docs/`.
 
 ### First run on glasses
 
@@ -404,9 +431,15 @@ These are the owner's.
 | The app's spoken name for "Hey Meta, start ...". | "Bench Spotter" | Meta asks for a name that is clear when spoken. |
 | The key word that starts a question. | "Okay Spotter" | On synthetic voices the bare word "Spotter" was mis-heard for two of three; "Okay Spotter" was heard for all three. "Hey Meta" belongs to the glasses and cannot be used; the bare word "Meta" was heard as "meter". |
 | The model setting. | Fast | See [Measured so far](#measured-so-far). To be heard side by side. |
-| A bench brief with the walkthroughs the notes do not have. | A draft for the owner to correct | Two of the three examples have no written procedure. |
+| A bench brief with the walkthroughs the notes do not have. | A draft is in the owner's knowledge folder, marked as not approved; the guide says so when it starts one of its walkthroughs | Two of the three examples have no written procedure. |
 | Keep anything from a session. | No | R9. |
 | The setting on the owner's Claude account that lets conversations be used to improve models. | Off | Pictures from the glasses go to Claude; see [PRIVACY.md](PRIVACY.md). |
+| A question after the key word while the guide is speaking. | Dropped without a sound, as built | The other ways: it stops the voice and is asked, or a tone says it was not taken. To be judged with the "Own voice" check of the first run (U6). |
+| A word one letter away from the key word, after "okay" ("Okay, spotted it"). | Counts as the key word (setting, on) | Recognisers may write the key word that way; the first run shows how they really write it (U5). |
+| A short press of the glasses' capture button. | "Look": a picture goes to the guide | That button also takes the wearer's own photos. One setting switches taps and button off together. |
+| Speech with no key word in the 12 seconds after an answer and the two minutes after a check. | Sent with a picture | It may be somebody else's voice. A setting that sends no picture with such speech is not built. |
+| A pairing link to an address that is not on a private network. | Warned about, not refused | The owner may have a reason; the link is plain HTTP either way. |
+| The phone's network drops in a session. | The session waits, with the connection-lost tone | The other way keeps listening, so that "say that again" still works from the phone. |
 | Licence for this repository. | Not chosen | |
 
 ## Setup only the owner can do
@@ -416,9 +449,13 @@ These are the owner's.
    Developer Mode on.
 3. On the iPhone, turn on Developer Mode (Settings, Privacy & Security), so a build from Xcode can be installed.
 4. Put the signing team and the app's identifier in `ios/Config/Secrets.xcconfig` (git-ignored; see
-   `docs/setup.md`), and switch on the Hotspot Configuration capability for that identifier.
-5. Sign up at the Wearables Developer Center and create a project. Starting by voice needs it.
+   `docs/setup.md`), and switch on the Hotspot Configuration capability for that identifier. That capability needs
+   a paid Apple developer team.
+5. Sign up at the Wearables Developer Center and create a project. Starting by voice needs it, and a version of
+   the app on a testing channel there that the owner joins as a tester.
 6. Say which glasses they are (Gen 1 or Gen 2).
+7. Have a private network between the phone and the Mac (a VPN between your own devices), set the brain's `host`
+   to the Mac's address on it, and pair the phone with `npm run pair` (`docs/setup.md`).
 
 ## Rules for this repository
 

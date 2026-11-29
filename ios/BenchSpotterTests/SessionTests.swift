@@ -169,6 +169,27 @@ final class SessionTests: GlassesTestCase {
         problems.stop()
     }
 
+    func testAProblemThatIsOverLeavesTheStatusAndANewerOneStays() async throws {
+        let deaf = GlassesProblem.speechUnavailable("made up for the test")
+        await link.report(deaf)
+        var now = await link.status
+        XCTAssertEqual(now.problem, deaf)
+        // Over: the part that reported it says so.
+        await link.resolve(deaf)
+        now = await link.status
+        XCTAssertNil(now.problem)
+
+        // A newer problem has taken its place meanwhile. The older one being over does not take that away.
+        await link.report(deaf)
+        await link.report(.tooHot)
+        await link.resolve(deaf)
+        now = await link.status
+        XCTAssertEqual(now.problem, .tooHot)
+        await link.resolve(.tooHot)
+        now = await link.status
+        XCTAssertNil(now.problem)
+    }
+
     func testBatteryAndGlassesAreShown() async throws {
         glasses.setBattery(42)
         let now = await status("battery") { $0.glasses?.battery == 42 }

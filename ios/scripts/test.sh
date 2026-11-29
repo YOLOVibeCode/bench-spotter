@@ -51,14 +51,23 @@ fi
 cd "$ios"
 xcodegen generate --quiet
 
-# xcodebuild, with everything it writes kept inside the build folder.
+# xcodebuild, with what it writes kept inside the build folder as far as it lets itself be told.
+#
+# Its package manager also keeps a cache of package manifests in the Library folder of your home, and no
+# option moves that one. So it is switched off: the two manifests here are read again at each run, which
+# costs a second or two. (The setting is Xcode's own and is not in its documentation. Should a later Xcode
+# no longer know it, nothing breaks: the cache is then used again.)
+#
+# What still lands in your home, and cannot be helped from here: the simulator's own files, the list of
+# package collections that xcodebuild opens at every start (nothing of this project goes into it), and the
+# package manager's link ~/.swiftpm/security, which it makes again at every start.
 build_with() {
     action=$1
     shift
     xcodebuild "$action" -project BenchSpotter.xcodeproj -scheme BenchSpotter \
         -destination "platform=iOS Simulator,id=$id" \
         -derivedDataPath "$build/derived" -clonedSourcePackagesDirPath "$build/packages" \
-        -packageCachePath "$build/package-cache" "$@"
+        -packageCachePath "$build/package-cache" -IDEDisablePackageManifestCaching=YES "$@"
 }
 
 # New files each time: a run that was stopped earlier may still be writing into its old ones.

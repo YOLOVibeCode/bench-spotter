@@ -294,7 +294,7 @@ describe('the wait that stands: a reply on the same step that waits for nothing'
 
 describe('a reply that ends with a question while its state line waits for nothing', () => {
   it('waits for a choice, the widest kind: the app then takes yes, no and the words that were offered', () => {
-    assert.deepEqual(waitForQuestion(at('sturdy-walk', 3, 14), 'Want me to switch to it?'), at('sturdy-walk', 3, 14, 'choice'));
+    assert.deepEqual(waitForQuestion(at('no-sound', 3, 8), 'Want me to switch to it?'), at('no-sound', 3, 8, 'choice'));
     assert.deepEqual(waitForQuestion(NO_WALK, 'Is it "front" or "rear"?"  \n'), { ...NO_WALK, expect: 'choice' });
   });
 

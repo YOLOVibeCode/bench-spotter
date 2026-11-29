@@ -4,8 +4,8 @@ The specification is the [README](../README.md) at the top of the repository. Th
 `ios/`, how to build and test it, and how to build on it.
 
 **State (2026-11-28):** built: the glasses layer, the voice layer, the session runner and the four screens.
-Inside the app on a simulator, against simulated glasses, there are 128 tests: 127 pass, and one more is
-skipped unless a fake brain is named (it passes then). SpotterCore has 216 tests on the Mac, two of which
+Inside the app on a simulator, against simulated glasses, there are 130 tests: 129 pass, and one more is
+skipped unless a fake brain is named (it passes then). SpotterCore has 239 tests on the Mac, two of which
 run only when a fake brain is named. Nothing has been tried on real glasses or on a phone. How the app is put together, its settings and its tones: [`docs/app.md`](../docs/app.md).
 
 ## What is here
@@ -53,6 +53,14 @@ ios/scripts/test.sh -only-testing:BenchSpotterTests/SpeechTests/testTheWatchdogR
 The tests need no glasses, no brain and no Claude. They must run inside the app: Meta's kit does not start
 without a host app, so `swift test` cannot reach any of it.
 
+What the scripts write stays in the build folder, as far as the tools let themselves be told. `core-test.sh`
+gives Swift's package manager a folder there for its cache, its settings and its list of trusted packages,
+which it would otherwise keep in the Library folder of your home. `test.sh` cannot move the cache of
+package manifests that `xcodebuild` keeps in the same place, so it switches that cache off. Three things
+still land in your home and cannot be helped from a script: the simulator's own files; the list of package
+collections, which `xcodebuild` opens at every start; and the link `~/.swiftpm/security`, which the package
+manager makes again at every start. Nothing of this project is written into any of them.
+
 A run that hangs is stopped after 15 minutes (`BENCH_SPOTTER_TEST_LIMIT`, in seconds). One way to get there:
 a test that registers the app with the simulated Meta AI app and then fails can leave the app unable to quit.
 A run can also sit still for ten minutes after its last test and then end well: `xcodebuild` is collecting
@@ -73,15 +81,15 @@ To open the project in Xcode: `cd ios && xcodegen generate && open BenchSpotter.
 
 | File | What it checks |
 |---|---|
-| `SessionTests` | Start, pause and resume (by a tap and by the app), stop, tap and hold, folded glasses, glasses out of reach and back, glasses that stay away, heat, battery. |
+| `SessionTests` | Start, pause and resume (by a tap and by the app), stop, tap and hold, folded glasses, glasses out of reach and back, glasses that stay away, heat, battery; a problem that is over leaves the status, and a newer one stays. |
 | `RegistrationTests` | Registered and not; the camera and microphone allowed and not; that a missing permission stops the start with a clean error; that nothing asks for a permission during a session. |
 | `PictureTests` | A frame becomes a JPEG of the right size that shows the test picture, down to its text; the still; the full photo and that everything works again after it; a picture older than the limit is refused; no picture without a session; nothing that was written into a picture file beside the picture (place, time, maker, serial number) goes with it. |
-| `SpeechTests` | What is said arrives as text; the watchdog restarts a recogniser that went quiet; an open sentence is not lost at a restart; a restart waits for the end of a sentence; listening comes back after a pause and after the glasses came back; a recogniser that cannot start again is reported once and tried until it can; a stop while the recogniser is still starting leaves nothing listening. |
+| `SpeechTests` | What is said arrives as text; the watchdog restarts a recogniser that went quiet; an open sentence is not lost at a restart; a restart waits for the end of a sentence; listening comes back after a pause and after the glasses came back; a recogniser that cannot start again is reported once and tried until it can, and its problem leaves the status when it listens again; a stop while the recogniser is still starting leaves nothing listening. |
 | `InputTests` | The double tap; the capture button, short, held and double; "Hey Meta, start ..." answered once. |
 | `AudioTests` | Sound on the stream is handed on with its format and level; simulated glasses are not asked for sound. |
 | `PairingTests` | The pairing link is kept in the Keychain and nowhere else; a link that opens the app changes nothing until the owner says yes, and is refused while a session runs; a Keychain entry left over from an earlier install is removed at the first start; what is said about an address that is not private or not encrypted; what the app's Info.plist must say. |
 | `LoopTests` | A whole walkthrough from the simulated glasses through SpotterCore's loop to a made-up brain and back: the question, the picture that reached the brain, "next" by tap and by voice, a pause, a lost connection, the end. A question in a session that has no picture to give goes without one, and says why. |
-| `RunnerTests` | The same, through the session runner: a question after the key word, a yes-or-no reply and "next" with no key word, a side question, "say that again", a pause, a call that takes the sound, a lost network, glasses out of reach and back, folded glasses. Then: stop and start again, a phone that is not paired, no glasses (also with a brain that does not answer), "Hey Meta, start", the "headset" start order, the "stream" set-up, the "still" picture way, Stop before the glasses are started, Stop during a start, Stop while the brain has not answered its start, an iPhone recogniser that stops. |
+| `RunnerTests` | The same, through the session runner: a question after the key word, a yes-or-no reply and "next" with no key word, a side question, "say that again", a pause, a call that takes the sound, a lost network, glasses out of reach and back, folded glasses. Then: stop and start again, a phone that is not paired, no glasses (also with a brain that does not answer), "Hey Meta, start", the "headset" start order, the "stream" set-up, the "still" picture way, Stop before the glasses are started, Stop during a start, Stop while the brain has not answered its start, an iPhone recogniser that stops, and the line about a glasses' recogniser that could not start, which goes when it listens again. |
 | `PlanTests` | Which pieces each of the three hearing set-ups and two picture ways gets, and in which order they start. The gate: one tone for going away and one for coming back, whatever the reasons. |
 | `VoiceTests` | The six tones can be told apart and have no clicks; the audio engine starts, plays them and stops; the voice speaks, stops at once and never leaves a waiter hanging; sound is brought to the recogniser's format; the first recogniser that starts does the listening, and a stop during a start is not lost; the older recogniser's request keeps the sound on the phone; the sound route in words; the network watch; the stand-in guide. |
 | `SettingsTests` | The settings are kept between runs of the app and settings from an older build still load; an address and token typed by hand go into the Keychain only; "Check the brain". |
@@ -228,8 +236,9 @@ itself when the glasses are back. The loop and the brain's conversation carry on
   open at a restart is passed on as finished text first.
 - When the glasses' recogniser cannot be started in a session that runs (after a pause, or after the glasses
   came back), that is reported through `link.problems()`, once for each kind of failure, and it is tried
-  again every `speechRetrySeconds` (10 seconds) until it listens. At the very start of a session the failure
-  is thrown to whoever started the recogniser instead, and the loop speaks.
+  again every `speechRetrySeconds` (10 seconds) until it listens. When it does, the recogniser says that the
+  problem is over (`link.resolve`), and the problem leaves the link's status. At the very start of a session
+  the failure is thrown to whoever started the recogniser instead, and the loop speaks.
 - A stop that arrives while a recogniser is still starting is not lost: the recogniser is stopped as soon
   as it is up, and is taken off the link.
 - A short press of the capture button is held back for a moment, in case it is the first half of a double press.
@@ -243,8 +252,9 @@ they take from this layer:
 
 - **The session.** `SessionRunner` starts the link with what the settings ask for
   (`GlassesSessionOptions(settings:)`), listens to `link.events()` from before the start, and hands them to
-  the loop through `SessionGate`. `link.problems()` becomes an error tone and a line on the Session screen;
-  a part that lives on the session puts its own problem there with `link.report`.
+  the loop through `SessionGate`. `link.problems()` becomes an error tone. The red line on the Session
+  screen follows the problem in the link's status: a part that lives on the session puts its own problem
+  there with `link.report`, and takes it away with `link.resolve` when it is over.
 - **Hearing.** "glasses": `GlassesSpeechSource`. "stream": the iPhone's recogniser, fed from
   `link.audio.buffers()` and `link.audio.levels()`. "headset": the same recogniser, fed from the phone's
   microphone; the phone's sound is settled before `link.start`. The loop starts the recogniser while the
@@ -272,7 +282,7 @@ about real ones.
 
 | What | Measured |
 |---|---|
-| Hosted tests | 128 tests in about 3 minutes: 127 with no brain named, and the one that runs against the repository's fake brain (16 seconds by itself). Three whole runs in a row with no failure. Before them, one run in which one test failed once: it compared two counts of the camera while a frame was between them, and now waits until none is. In one of the three, `xcodebuild` spent ten more minutes "collecting diagnostics from simulator" after every test had passed, gave that up and reported success; why it began is not known. |
+| Hosted tests | 130 tests in about 3 minutes: 129 with no brain named, and the one that runs against the repository's fake brain (16 seconds by itself). With 128 of them, three whole runs in a row with no failure; with 130, two more whole runs of the 129 that need no brain, and the one against the fake brain by itself. Before those, one run in which one test failed once: it compared two counts of the camera while a frame was between them, and now waits until none is. In one of the first three, `xcodebuild` spent ten more minutes "collecting diagnostics from simulator" after every test had passed, gave that up and reported success; why it began is not known. |
 | A session in the running app | With simulated glasses and the stand-in guide: the phone's sound, the voice (at no volume) and the loop all real. A typed question was answered with a 41 KB picture attached. |
 | The iPhone's recogniser, on the Mac | `hear-on-mac.sh`, the Mac's own voice, seven sentences: both engines wrote all seven, and SpotterCore made the right thing of each. From the end of the speech to the words being taken: 0.7 to 1.5 seconds with `speech`, under 0.8 with `dictation` (two runs). |
 | A clean build of the app and the tests | About 20 seconds, with the kit already fetched. |

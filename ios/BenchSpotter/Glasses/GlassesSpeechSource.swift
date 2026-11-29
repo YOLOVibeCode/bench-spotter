@@ -18,7 +18,8 @@ import SpotterCore
 /// - It may not start again when it is asked to, in the middle of a session: after a pause, or in the new
 ///   session after the glasses came back. Nobody is waiting for an answer then, so the failure is reported
 ///   through the link (`GlassesLink.report`), once for each kind, and the watchdog tries again every
-///   `GlassesConfig.speechRetrySeconds` until it listens. Only the very first start throws.
+///   `GlassesConfig.speechRetrySeconds` until it listens. The link is told then that the problem is over
+///   (`GlassesLink.resolve`). Only the very first start throws.
 /// - A confidence of -1 means "not given", and is passed on as `nil`.
 ///
 /// The stream handed out by `start` stays open through all of that, for the whole session.
@@ -217,7 +218,7 @@ actor GlassesSpeechSource: TranscriptSource, GlassesFeature {
             return
         }
         if started {
-            nowListening()
+            await nowListening()
         } else if listeningSince == nil {
             await failed(.speechUnavailable("the glasses' speech recognition did not start"))
         }
@@ -229,11 +230,15 @@ actor GlassesSpeechSource: TranscriptSource, GlassesFeature {
         retryAt = nil
     }
 
-    private func nowListening() {
+    private func nowListening() async {
         listeningSince = ContinuousClock.now
         counts.problem = nil
-        reported = nil
         retryAt = nil
+        // What was reported is over. The link is told, so that the Session screen takes its line away.
+        if let over = reported {
+            reported = nil
+            await link.resolve(over)
+        }
     }
 
     /// The recogniser is not listening and should be. Written down for the screens; tried again later; and,
@@ -257,7 +262,7 @@ actor GlassesSpeechSource: TranscriptSource, GlassesFeature {
 
     // MARK: - What the recogniser sends
 
-    private func took(_ item: Incoming) {
+    private func took(_ item: Incoming) async {
         switch item {
         case .text(let text, let isFinal, let confidence):
             guard wanted, let out, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
@@ -285,7 +290,7 @@ actor GlassesSpeechSource: TranscriptSource, GlassesFeature {
                 Task { await self.restart(speech) }
             }
             // Started after all, later than the wait allowed for: it is listening, and its timer runs.
-            if state == .started, wanted, listeningSince == nil, speech != nil { nowListening() }
+            if state == .started, wanted, listeningSince == nil, speech != nil { await nowListening() }
         case .error(let error):
             if error == .unavailable { counts.problem = GlassesProblem(error) }
         }
@@ -341,7 +346,7 @@ actor GlassesSpeechSource: TranscriptSource, GlassesFeature {
             guard wanted, self.speech === speech else { return }
             speech.start()
             if await waitUntil(seconds: config.speechStartSeconds, { speech.state == .started }) {
-                nowListening()
+                await nowListening()
                 counts.restarts += 1
                 return
             }

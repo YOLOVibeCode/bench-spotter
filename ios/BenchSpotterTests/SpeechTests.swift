@@ -225,6 +225,8 @@ final class SpeechTests: GlassesTestCase {
         XCTAssertTrue(arrived, "heard: \(heard.all)")
         let healed = await source.facts
         XCTAssertNil(healed.problem)
+        // The problem is over, so it leaves the status too: the Session screen takes its line away.
+        await self.status("the status no longer names the problem") { $0.problem == nil }
         XCTAssertEqual(events.all.filter { $0 == .sessionStarted }.count, 2)
         problems.stop()
         heard.stop()

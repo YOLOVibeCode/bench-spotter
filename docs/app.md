@@ -6,7 +6,7 @@ the wearer and when to choose which, the six tones, and every setting.
 The specification is the [README](../README.md). How to build and test: [`ios/README.md`](../ios/README.md).
 How to get it onto a phone: [setup.md](setup.md). What to do first with glasses: [first-run.md](first-run.md).
 
-**State (2026-11-28):** built. It runs in the iOS simulator against simulated glasses, and 127 tests pass
+**State (2026-11-28):** built. It runs in the iOS simulator against simulated glasses, and 129 tests pass
 there; one more runs only when a fake brain is named, and passes then. Nothing has been tried on a phone or on real glasses. Where this file says "not tried", it means that.
 
 ## Two layers
@@ -184,12 +184,17 @@ An answer that was on its way when the session went away is not lost, and a step
   "say that again" and "where was I".
 
 The same holds when the key word is heard while an answer is being fetched and nothing follows it: the
-answer gives way for the six seconds in which the wearer may speak, and is spoken after them.
+answer gives way for the six seconds in which the wearer may speak, and is spoken after them. When a
+question does follow, it takes the answer's place. A step is the exception: when it had arrived in full,
+the brain has counted it, so it is spoken first and the answer to the question follows it. A step that was
+still arriving is cancelled, and the brain puts it back by itself. "Stop" before the step could be spoken
+drops it with the answer: what the wearer stopped is not spoken later.
 
 **Trouble in the middle of a session.** Heat, a low battery, a camera that stopped, and a recogniser that
 could not be started again all arrive the same way: the error tone (not more often than every ten
 seconds) and one sentence on the Session screen. The voice is left to the loop. The glasses' recogniser is
-tried again every ten seconds until it listens.
+tried again every ten seconds until it listens; its sentence leaves the screen then. The other sentences
+stay until a newer one takes their place, or the session ends.
 
 **Ending.** Stop on the screen, "goodbye", tap and hold, or folded glasses. The loop plays the "ended" tone
 and forgets the session. The runner then stops the recogniser, the glasses and the sound at once; the brain

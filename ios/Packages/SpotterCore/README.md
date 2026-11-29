@@ -36,8 +36,10 @@ xcodebuild build -scheme SpotterCore -destination 'generic/platform=iOS Simulato
 ```
 
 `ios/scripts/core-test.sh` runs the tests with the build output in `ios/build` (git-ignored), or wherever
-`BENCH_SPOTTER_BUILD_DIR` says. A plain `swift test` writes into `.build` in this folder, which is
-git-ignored too.
+`BENCH_SPOTTER_BUILD_DIR` says. The package manager's cache, its settings and its list of trusted packages
+go there too. A plain `swift test` writes into `.build` in this folder, which is git-ignored too, and keeps
+those three in the Library folder of your home (`--cache-path`, `--config-path` and `--security-path` move
+them).
 
 ## What is in it
 
@@ -87,7 +89,13 @@ The wearer's words reach the loop as text. This is what it does with them.
   "where was I", "look", "leave this walk", "say that again", "tell me more".
 - **After the guide asked something**, for two minutes, a short reply needs no key word: "yes" or "no", a
   reading, "it says ...", a choice. Which of these is taken depends on what the guide asked for. Later, or
-  longer, it needs the key word.
+  longer (more than ten words), it needs the key word.
+- **A yes or a no** is a reply that begins in one of these ways. Yes: "yes", "yeah", "yep", "yup",
+  "correct", "affirmative", "right", "sure"; "it did", "it does", "it is", "it has", "it was", "they are",
+  "they do"; "I do", "I can", "I did", "I have", "I hear it", "I see it". No: "no", "nope", "nah",
+  "negative", "not yet", and each of the others with "not" ("it didn't", "it is not", "they aren't",
+  "I don't", "I can't", "I cannot", "I have not"). More words may follow ("I don't hear it"). Talk that
+  only begins with "I" is not a reply ("I need the other screwdriver").
 - **After any answer**, for 12 seconds, a follow-up of two or more words needs no key word.
 - **"Stop" and "goodbye"** always need the key word. The key word may come in a piece of text of its own,
   with "stop" in the next one.
@@ -113,11 +121,20 @@ A step must never move on unheard. Three things can keep an answer from being sp
 out of reach, and the key word heard while the answer is being fetched (the wearer may be about to speak).
 
 - When nothing of the answer has been spoken yet, its sentences are kept and spoken whole when the pause is
-  over (after the "listening" tone), or when nothing followed the key word. A new question takes its place.
+  over (after the "listening" tone), or when nothing followed the key word.
+- When a question did follow the key word, it takes the place of the answer that gave way. So does anything
+  else that is said then, and a double tap. There is one exception: an answer that had arrived in full and
+  had moved the walkthrough (its state names another walkthrough or step than before). The brain has counted
+  that step, so it is not dropped. It is spoken first, and the answer to the new question follows it. "Say
+  that again" then repeats the answer to the question. When the new question cannot speak either, because
+  of a pause, the step is spoken after the pause.
+- An answer that was still arriving when the new question took its place is cancelled. The brain then puts
+  its step back by itself, and the next "next" gives it.
 - When the words were taken and nothing has gone to the brain yet, the turn is dropped: no picture is
   taken and nothing is sent while the session waits. Nothing has moved, so the wearer says it again.
 - When the answer was cut short in the middle, it is not spoken again. "Say that again" has all of it.
-- An answer the wearer stopped (the key word and "stop", a double tap) stays unspoken.
+- An answer the wearer stopped (the key word and "stop", a double tap) stays unspoken. So does a step that
+  was still waiting to be spoken first: it is not spoken later, in front of another answer.
 - When the brain failed meanwhile, the sentence about that is kept and spoken the same way. It is not an
   answer: no window for a follow-up opens after it.
 

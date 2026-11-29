@@ -187,6 +187,12 @@ public actor VoiceLoop {
     private var unsaid: [String] = []
     /// False when what is waiting in `unsaid` is not an answer (a sentence about a problem).
     private var unsaidIsAnswer = true
+    /// The answer that waits in `unsaid` has arrived in full and moved the walkthrough: the brain has counted it.
+    private var unsaidMoved = false
+    /// Sentences the wearer is still owed: an answer of that kind, which a newer question took the place of
+    /// before any of it was spoken. They are spoken first, before the answer to that question. When the
+    /// wearer stops the guide before that, they are dropped, like the answer that was stopped.
+    private var owed: [String] = []
     private var answerTask: Task<Void, Never>?
 
     // What the session remembers. All of it is dropped at the end (R9).
@@ -379,6 +385,7 @@ public actor VoiceLoop {
         spokenWords = []
         spokenOrder = []
         unsaid = []
+        owed = []
         parking = false
         unannounced = nil
         deaf = nil
@@ -617,16 +624,22 @@ public actor VoiceLoop {
     // MARK: - An answer
 
     /// Makes this the newest thing in flight. Whatever was in flight before gives way.
+    ///
+    /// One thing does not give way: an answer that waits to be spoken, has arrived in full and moved the
+    /// walkthrough. The brain has counted that step, so dropping it would move the walkthrough on unheard.
+    /// Its sentences become `owed`, and are spoken before what comes next.
     private func supersede() -> Int {
         generation += 1
         answerTask?.cancel()  // closes the connection to the brain, which cancels the old answer there
         answerTask = nil
+        if parking, unsaidMoved { owed += unsaid }
         active = true
         mute = nil
         spoke = false
         parking = false
         unsaid = []
         unsaidIsAnswer = true
+        unsaidMoved = false
         if state == .speaking { speechEndedAt = clock.now() }
         followUpUntil = nil
         return generation
@@ -639,6 +652,8 @@ public actor VoiceLoop {
             if active { mute = .stopped }
             parking = false
             unsaid = []
+            // A step that is still owed is stopped with it: it must not be spoken later, in front of another answer.
+            owed = []
         case .wake, .hold:
             // An answer the wearer stopped stays stopped.
             guard active, mute != .stopped else { return }
@@ -665,8 +680,26 @@ public actor VoiceLoop {
     }
 
     private func run(_ turn: Turn, _ gen: Int) async {
+        await sayOwed(gen)
         await ask(turn, gen)
         closeTurn(gen)
+    }
+
+    /// Speaks the step that this turn took the place of, before the turn's own answer.
+    ///
+    /// When it may not speak now (a pause, or the key word again), the step stays owed: it is spoken after the
+    /// pause, or before the next answer.
+    private func sayOwed(_ gen: Int) async {
+        guard gen == generation, !owed.isEmpty, mute == nil, hold == nil, !ending else { return }
+        let sentences = owed
+        owed = []
+        for sentence in sentences {
+            await say(sentence, gen)
+            guard gen == generation else { return }
+        }
+        // It has been given to the voice: it counts now. Of this turn's own answer, nothing has been spoken yet.
+        turns += 1
+        if mute == nil { spoke = false }
     }
 
     private func closeTurn(_ gen: Int) {
@@ -705,7 +738,7 @@ public actor VoiceLoop {
                 brainStarted = true
             } catch {
                 guard gen == generation, let problem = BrainProblem.classify(error) else { return }
-                await finish(turn, gen, sentences: [], problem: problem)
+                await finish(turn, gen, sentences: [], problem: problem, moved: false)
                 return
             }
             guard gen == generation, hold == nil else { return }
@@ -795,10 +828,11 @@ public actor VoiceLoop {
             }
             break
         }
-        await finish(turn, gen, sentences: sentences, problem: problem)
+        await finish(turn, gen, sentences: sentences, problem: problem, moved: WalkPlace(walk) != placeBefore)
     }
 
-    private func finish(_ turn: Turn, _ gen: Int, sentences: [String], problem: BrainProblem?) async {
+    /// - Parameter moved: the answer's state names another walkthrough or step than there was before it.
+    private func finish(_ turn: Turn, _ gen: Int, sentences: [String], problem: BrainProblem?, moved: Bool) async {
         var fromMemory: [String] = []
         if let problem {
             lastError = LoopProblem(code: problem.code, say: problem.say, tone: problem.tone, at: clock.now())
@@ -842,6 +876,7 @@ public actor VoiceLoop {
         // counted now: what waits is the sentence about it, and that is no answer to follow up on.
         if parking, problem == nil {
             unsaidIsAnswer = true
+            unsaidMoved = moved
         } else {
             if parking { unsaidIsAnswer = false }
             turns += 1
@@ -883,6 +918,9 @@ public actor VoiceLoop {
     /// spoken again: the wearer heard it begin, and has "say that again" and "where was I".
     private func speakUnsaid() async {
         guard parking, hold == nil, !ending, state != .hearing else { return }
+        // A step that is still owed from before comes first.
+        unsaid = owed + unsaid
+        owed = []
         var sentences: [String] = []
         if active {
             // The answer is still arriving. Catch up, in order. What arrives meanwhile waits its turn in
@@ -927,8 +965,10 @@ public actor VoiceLoop {
             await tones.play(.error)
             return
         }
-        let sentences = lastAnswer
         let gen = supersede()
+        // A step that is still owed is said here, once: it is the last answer, or what came just before it.
+        let sentences = owed.suffix(lastAnswer.count) == lastAnswer[...] ? owed : owed + lastAnswer
+        owed = []
         let now = clock.now()
         timings = TurnTimings()
         timings.wordsEndedAt = parser.wordsEndedAt ?? now

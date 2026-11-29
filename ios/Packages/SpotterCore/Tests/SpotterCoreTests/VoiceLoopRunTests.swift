@@ -303,7 +303,8 @@ struct RunSessions {
         bench.glasses.send(.sessionStopped)
         await session.value
         #expect(bench.recorder.events.contains("hearing:stop"))
-        #expect(bench.brain.ends == 1)
+        // The brain is told in a task of its own, which may still be on its way when `run` returns.
+        try await bench.loop.wait { _ in bench.brain.ends == 1 }
     }
 
     @Test("the recogniser cannot start: the wearer is told, and the taps still work")
