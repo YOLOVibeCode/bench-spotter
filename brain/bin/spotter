@@ -1,0 +1,5 @@
+#!/usr/bin/env node
+// The desk client. Run "npm run ask", or this file directly. The code is in src/desk/spotter.ts.
+import { main } from '../src/desk/spotter.ts';
+
+process.exitCode = await main();

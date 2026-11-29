@@ -25,6 +25,11 @@ sessions/
 .DS_Store
 
 # Xcode and Swift
+# The project file is generated from ios/project.yml
+*.xcodeproj/
+.dd*/
+.spm/
+.spm-cache/
 DerivedData/
 build/
 *.xcuserstate
@@ -37,6 +42,9 @@ xcuserdata/
 *.dSYM.zip
 
 # Node and Python (the brain)
+# A settings file or token made by a test run inside the folder must never be committed
+brain/**/token
+brain/**/brain.json
 node_modules/
 dist/
 __pycache__/

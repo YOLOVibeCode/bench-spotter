@@ -1,0 +1,13 @@
+{
+  "knowledgeDir": "~/Documents/bench-notes",
+  "primeFiles": ["index.md", "procedures/no-sound.md"],
+  "brain": "claude-code",
+  "model": "claude-sonnet-5",
+  "thinking": "off",
+  "host": "127.0.0.1",
+  "port": 8791,
+  "idleMinutes": 30,
+  "rotateAfterPictures": 40,
+  "claudePath": "claude",
+  "maxSessions": 1
+}

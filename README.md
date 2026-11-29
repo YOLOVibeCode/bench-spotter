@@ -2,12 +2,14 @@
 
 A hands-free guide for bench work. You wear Ray-Ban Meta glasses, look at the thing you are working on, ask a
 question aloud, and hear the answer in the glasses. The answer comes from Claude, which is given a picture of what
-you were looking at and your own notes about the equipment.
+you were looking at and your own notes about the equipment. Ask to be guided and it walks you through a job one
+step at a time.
 
 The name: a spotter stands beside you, watches the work and tells you what you cannot see for yourself.
 
-**Status (2026-11-28): specification only. No code yet.** This file is the specification the app is built from.
-Where it says "not known", nobody has tried it on real glasses.
+**Status (2026-11-28): being built. Nothing has been tried on real glasses.** This file is the specification. The
+section [State](#state) says what exists and how far each part has been proven. Where it says "not known", nobody
+has tried it on real glasses.
 
 Not affiliated with Meta, Ray-Ban or Anthropic.
 
@@ -17,14 +19,51 @@ The owner repairs laser tag equipment: vests, and the guns that plug into them. 
 through the packs and, while going through them, ask questions. Both hands are on the work, so **hands-free is the
 point**, not an extra.
 
-A session should go like this:
+Three things the owner wants to say, and what each one needs:
 
-1. The phone is in a pocket. "Hey Meta, start *app name*."
+| The owner says | Kind of help | What it needs |
+|---|---|---|
+| "I'm looking at this and I want to figure out how the signal goes from the gun to the front. Guide me through it." | A walk along a path, part by part. | The path in the notes; a picture at each part to confirm it is the right one. |
+| "I'm going to look through this pack. Tell me what would be next to make sure it's sturdy and stable." | A walk down a checklist. | A checklist in the notes; "next" to move on; a picture when a check is visual. |
+| "How do I go about starting to fix the comms issues?" | A fault-finding walk: each answer picks the next step. | The procedure in the notes; yes-or-no answers and readings spoken back. |
+
+All three are **walkthroughs**: the guide gives one step, waits, and moves on when told. A single question
+("what is this connector for?") is the other kind of help, and can be asked at any time, also in the middle of a
+walkthrough.
+
+## A session
+
+1. The phone is in a pocket. "Hey Meta, start Bench Spotter." (Until starting by voice works: one tap in the app.)
 2. A short tone: the guide is listening.
-3. Look at a board. "*Key word*, what is this connector for?"
-4. A tone, then a spoken answer a few seconds later.
-5. "And the one next to it?" The guide remembers what was just said.
-6. "*Key word*, stop", or tap and hold the temple of the glasses. The session ends.
+3. Look at a board. "*Key word*, what is this connector for?" A tone, then a spoken answer.
+4. "And the one next to it?" within a few seconds. The guide remembers what was just said.
+5. "*Key word*, guide me through checking the comms." The guide answers "Step 1 of 34: ..." and waits.
+6. Do the step. "Next." The guide gives step 2. No key word is needed for "next" during a walkthrough.
+7. The guide asks "Did the message go away?" Do the check, then "Yes." It picks the next step from the answer.
+8. "Where was I?" after an interruption. "Go back." "Say that again." "Tell me more."
+9. "*Key word*, goodbye", or tap and hold the temple of the glasses. The session ends.
+
+## What you can say
+
+| Say | When | What happens |
+|---|---|---|
+| *Key word*, then a question | Any time | A picture is taken at the end of the question. Answer in one to three sentences. |
+| *Key word*, guide me through ... | Any time | A walkthrough starts: "Step 1 of N". |
+| A follow-up with no key word | For 12 seconds after an answer | Treated as a question about the same thing. |
+| "Next" (also "done", "okay") | In a walkthrough | The next step. A fresh picture goes with it. |
+| "Go back" | In a walkthrough | The step before. |
+| "Where was I" | In a walkthrough | The current step again, and what comes after. |
+| "Look" | In a walkthrough, or after the key word | A fresh picture; the guide says what it sees and whether the step looks right. |
+| "Yes", "no", a reading ("three point three volts"), "it says ..." | After the guide asked for it, for two minutes | The answer to the guide's question. After two minutes it needs the key word. |
+| "Say that again" | After an answer | The last answer is repeated from the phone. Nothing is sent. |
+| "Tell me more" | After an answer | The longer answer, up to eight sentences. |
+| "Leave this walk" | In a walkthrough | The walkthrough ends. The guide remembers where it was if you come back, until the session ends or the brain is restarted. |
+| *Key word*, "stop" | While the guide is speaking | It stops speaking. |
+| *Key word*, "goodbye" (also "end session") | Any time | The session ends. |
+| Double tap on the temple | Any time | Stops the answer if one is being spoken; otherwise "next" in a walkthrough, "look" outside one. |
+
+The guide never hears a bare "next" outside a walkthrough, and a bare "yes" only while it is waiting for an answer
+to its own question. It does not act on its own voice.
 
 ## Requirements
 
@@ -40,31 +79,30 @@ A session should go like this:
 | R6 | A sound for every state: listening, question heard, working, error, connection lost, session ended. | Nobody looks at a screen during the bench session. |
 | R7 | Answers are for the ear: one to three sentences. "Tell me more" gives the long answer. When the picture is not clear enough, the guide says so and does not guess. | Listen to the ten answers; one question with the camera covered. |
 | R8 | No new pay-per-use bill by default (see [Brain](#2-brain)). | The default setup uses no API key. |
-| R9 | Nothing is kept by default: pictures, audio and the conversation are dropped when the session ends. | Look on the phone and the Mac after a session. |
+| R9 | Nothing is kept on the phone or the Mac by default: pictures, audio and the conversation are dropped when the session ends. What the answering service keeps on its side is in [PRIVACY.md](PRIVACY.md). | Look on the phone and the Mac after a session. |
 | R10 | The answer starts within 5 seconds of the end of the question. This is a target, to be measured. | Timed over the ten questions. |
-
-### Next, once the first version works
-
-| Feature | Why |
-|---|---|
-| Start by voice: "Hey Meta, start *app name*". | Without it a session starts with one tap on the phone. |
-| "Look now" by a double tap on the temple or the capture button. | For when talking is awkward. |
-| Stop by voice. | So the session ends hands-free too. |
+| R11 | Walkthroughs: asked to be guided, the guide finds the procedure in the notes and gives one step per answer, "Step N of M". | The three examples in [The goal](#the-goal). |
+| R12 | In a walkthrough, "next", "go back", "where was I" and "leave this walk" work without the key word. "Next" always moves on; the guide never holds the wearer at a step. | A 34-step procedure walked with "next" only. |
+| R13 | When a step has a check, the guide asks one question, hears "yes", "no" or a reading without the key word, and picks the next step from it. When the check is a measured value, it asks for the value and judges it against the notes itself. | A fault-finding walk where an answer skips steps. |
+| R14 | A question in the middle of a walkthrough is answered and the walkthrough stays where it was. A walkthrough survives a paused session, a lost connection and a restart of the brain. | Ask a side question at step 5, then "next"; restart the brain at step 5, then "where was I". |
+| R15 | When the notes have no procedure for what was asked, the guide says so first. It may then offer a list put together from the notes, and says that it was put together. It never invents a part number or a value. | Ask for a walkthrough the notes do not have. |
 
 ### Later, each with the sign that it is time
 
 | Feature | Build it when |
 |---|---|
-| A full-resolution photo for small print ("read that"). | Milestone 0 shows a video frame cannot read part numbers. |
+| "Read that": a full-resolution photo for small print. Built as a switch; off until needed. | The first run shows a stream picture cannot read part numbers. |
 | "Save that": a dated note and the picture go into the equipment's record. | The owner wants to keep something from a session. |
 | The guide can do things, such as run a check on the bench computer. | A question in a session needed live data, not notes. |
-| The API brain. | R10 fails with the default brain. |
+| The API brain (brain B). | R10 fails with brain A on the owner's ears, and the owner says yes to pay-per-use. |
+| A careful answer on request ("think it through"), from a slower model. | The fast model gives a loose or wrong answer in real use. |
 | A second knowledge folder, for other kinds of work. | The owner uses the guide away from this bench. |
 
 ### Out of scope
 
 - Understanding continuous video. The guide looks only when asked.
 - Recording in the background, identifying people, or anything the wearer did not start.
+- Controlling equipment. The guide advises; the wearer does.
 - An App Store release (Meta's kit cannot be published there today), Android, and the screen of Meta Ray-Ban Display
   glasses.
 
@@ -76,179 +114,322 @@ sequenceDiagram
     participant P as iPhone app
     participant B as Brain (owner's Mac)
     participant C as Claude
-    G->>P: speech from the microphones
-    P->>P: hears the key word, takes the question as text
-    P->>G: tone: question heard
+    P->>B: start (when the session begins)
+    B->>C: start a conversation, read the notes it will need
+    G->>P: speech
+    P->>P: hears the key word, or "next", or a reply; takes the words as text
+    P->>G: tone: heard
     G->>P: one picture from the camera
-    P->>B: question + picture + session id
-    B->>C: question, picture, notes from the knowledge folder
-    C-->>B: answer, as it is written
-    B-->>P: answer text, as it arrives
-    P->>G: spoken answer
+    P->>B: ask: words + picture + session id
+    B->>C: the words and the picture, in the same conversation
+    C-->>B: one state line, then the answer as it is written
+    B-->>P: state (walkthrough, step, what it waits for), then answer text as it arrives
+    P->>G: spoken answer, a sentence at a time
+    P->>B: end (when the session ends)
 ```
 
 ## Parts
 
+```
+brain/    the answering service for the Mac, and a desk client to try it with no phone and no glasses
+ios/      the iPhone app
+docs/     design notes, the first run on glasses, how to test
+```
+
 ### 1. iPhone app
 
-Swift, built on Meta's Wearables Device Access Toolkit (Swift package from `meta/meta-wearables-dat-ios`).
+Swift, iOS 26 or later, built on Meta's Wearables Device Access Toolkit (Swift package
+`meta/meta-wearables-dat-ios`, pinned to an exact version). The project file is generated from `ios/project.yml`
+with XcodeGen and is not committed.
 
-- **Jobs:** register with the Meta AI app, run the glasses session, keep the camera ready, listen, notice the key
-  word and the end of a question, take a picture, send both to the brain, speak the answer, play the tones, and
-  recover when the session pauses or the connection drops.
-- **Screen:** one screen with the state, the last question and answer, Start and Stop, and settings (brain address,
-  key word). The screen is for setup and fault-finding. It is not used during a session.
-- **Hearing the question:** first choice is the speech recognition that runs on the glasses (beta in Meta's kit).
-  The fallback is the iPhone's own speech recognition on the glasses' microphone sound. Milestone 1 decides, by
-  testing with part names and numbers.
-- **Speaking the answer:** the iPhone's built-in voices, played through the glasses.
-- **The picture:** one frame from a camera stream kept at a low frame rate, or one photo per question. Meta's guide
-  says a lower frame rate can give a clearer frame. Milestone 0 decides.
+**Two layers.**
+
+- `ios/Packages/SpotterCore`: everything that is logic and nothing that is hardware. The key word and the commands,
+  the reply window, the filter for the guide's own voice, the walkthrough state, cutting an answer into sentences,
+  the event-stream reader, the brain client, and the one loop that owns the session's state. It builds on the Mac
+  and is tested there in seconds.
+- `ios/BenchSpotter`: thin adapters around the glasses, the microphone, the speech recogniser, the speech
+  synthesiser and the tones. Each one sits behind a small interface from SpotterCore and has a fake for tests.
+
+**Hearing the wearer: three set-ups behind one setting.** Nobody has heard any of them on glasses, and Meta's own
+guides pull in two directions, so all three exist and the first run picks one. A change takes effect at the next
+session.
+
+| Set-up | The words come from | Sound to the glasses | Start with the phone locked |
+|---|---|---|---|
+| `glasses` | The speech recognition on the glasses (beta in Meta's kit). | Full quality. | Yes. |
+| `stream` | The microphones' sound carried on the camera stream (beta), recognised on the iPhone. | Full quality. | Yes. |
+| `headset` | The glasses as a Bluetooth headset, recognised on the iPhone. | Voice quality (mono). | No: the microphone cannot be opened from a locked phone. |
+
+The iPhone recogniser is Apple's `SpeechAnalyzer`, on the device, with the older `SFSpeechRecognizer` as a second
+choice. The glasses' recogniser is reported to stop sending text about a minute after it starts, so the app restarts
+it on a timer.
+
+**The key word.** One setting, with a list of spellings the recogniser may write for it. Outside a walkthrough
+nothing is acted on without it, except a follow-up in the 12 seconds after an answer.
+
+**The guide's own voice.** The glasses' microphones hear the answer being spoken. While it speaks, and for a short
+time after, the app acts only on the key word followed by "stop", and it drops any text that matches what it just
+said.
+
+**The picture: two ways behind one setting, and a third on request.**
+
+| Way | What it is | Notes |
+|---|---|---|
+| `frame` | The newest frame of a camera stream kept running at a low frame rate. | The stream is compressed (HEVC) so that it keeps arriving with the app in the background; the app decodes it. |
+| `still` | A still taken from the running stream when the question ends. | No decoding. Its size and delay on real glasses are not documented. |
+| `photo` | A full-resolution photo, for "read that". | The stream has to stop first and other features have to be restarted after. Off by default. |
+
+A fresh picture goes with a key-word question, "look", "next" and a spoken reply. It does not go with "say that
+again", "where was I", "go back" or "tell me more". Pictures are sent at no more than 1,280 pixels on the long side.
+
+**Speaking.** The iPhone's built-in voices, fed a sentence at a time as the answer arrives, played through the
+glasses.
+
+**Tones.** Six short generated tones (listening, heard, working, error, connection lost, ended), played on one
+audio engine that runs for the whole session.
+
+**Screens.** The app is used with the phone in a pocket; the screens are for setup and fault-finding.
+
+- *Session*: the state, the last question and answer, the walkthrough and step, Start and Stop.
+- *Settings*: brain address and token (pasted as one pairing link, kept in the Keychain), key word and its
+  spellings, the hearing set-up, the picture way, voice.
+- *First run*: the checks in [First run on glasses](#first-run-on-glasses), each with a button and a result, so the
+  open questions are answered with this app and not with a separate sample.
+- *Simulated glasses* (debug builds): Meta's Mock Device Kit, fed from the phone's own camera and microphone. The
+  whole loop can be tried on a real phone with no glasses.
 
 ### 2. Brain
 
-A small service on the owner's Mac. Its one job: take a question and a picture, and return the answer as text that
-arrives as it is written.
+A small service on the owner's Mac (`brain/`: Node 26, TypeScript run directly, no dependencies to install). It
+takes the wearer's words and a picture and returns the answer as text that arrives as it is written.
 
-Proposed calls, the same for every brain so one can replace the other:
+**Calls.** The same for every brain, so one can replace another. Every call carries
+`Authorization: Bearer <token>`; the token is made on first start and lives in a file outside the repository.
 
 | Call | The app sends | The brain returns |
 |---|---|---|
-| `POST /ask` | `session` id, `question` text, `image` (JPEG, optional), `detail` (`short` or `long`) | The answer as a text stream (server-sent events), then `done`. |
-| `POST /end` | `session` id | Nothing. The conversation and its pictures are dropped. |
-| `GET /health` | | Version and which brain is running. |
+| `POST /start` | `session`; `resume` (optional: `walk`, `step`, `total`, the walkthrough the app remembers; used only when the brain does not know the session) | Starts the conversation and has it read the notes it will need. `200` when ready, with `brain` and `model`. |
+| `POST /ask` | `session`; `text`; `kind` (`question`, `reply`, `command`); `command` (`next`, `back`, `where`, `more`, `look`, `leave`) when it is one; `image` (JPEG, base64, optional); `detail` (`short`, `long`); `resume` as for `/start` | An event stream, below. A second `/ask` for the same session replaces the one still running. A session the brain does not know is started first; the stream then begins with `working`. |
+| `POST /end` | `session` | Ends the conversation. Nothing of it is left on the Mac. |
+| `GET /health` | | `version`, `brain`, `model`, and whether Claude Code is signed in. |
 
-The brain is reachable only on the owner's private network, and each call carries a shared token that lives in a
-git-ignored file. It is never open to the internet.
+**Events on `/ask`** (server-sent events; a comment line every 5 seconds keeps the link open):
 
-- **Brain A (the default): Claude Code on the Mac, run inside the knowledge folder.** It uses the Claude plan the
-  owner already pays for, so there is no new bill. It reads the notes directly and can later run tools. It is
-  expected to be the slower brain. How slow is not known.
-- **Brain B (optional): the Claude API, called directly.** Quicker to the first word. It is pay-per-use, so it
-  needs the owner's yes and a spending cap on its key. The notes are sent as cached context.
+| Event | Data | Meaning |
+|---|---|---|
+| `meta` | `walk`, `step`, `total`, `expect` (`none`, `yesno`, `reading`, `choice`), `look` | Sent before any text. `walk` not `none` switches walkthrough words on; `expect` not `none` opens the reply window. While the guide only offers a walkthrough, `walk` stays `none` and `expect` is set. It can come again in the same answer: when Claude corrects itself, when the answer ends with a question that its state line did not wait for, or when an answer that had moved the step was cut off. The last one counts. |
+| `working` | | The brain is looking something up. The app plays the working tone. |
+| `text` | `text` | A piece of the spoken answer. |
+| `done` | `interrupted`, `firstTextMs`, `totalMs` | The answer is complete, or was replaced or cancelled. |
+| `error` | `code` (`not_signed_in`, `busy`, `timeout`, `brain_restarted`, `bad_request`), `say` | `say` is one sentence the app can speak. It ends the stream; no `done` follows. |
 
-What both brains tell Claude: answer for the ear in one to three sentences; use the notes before general knowledge;
-say when the picture is not clear enough; never invent a part number or a value; mention the hazard when a question
-touches a battery or mains power.
+Closing the connection cancels the answer. A call the brain refuses is answered with a status that is not 200 and
+the body `{code, say}`; the code is `unauthorized` when the token is missing or wrong. `not_signed_in` also covers a
+Claude Code that started with a key, a tool or a connector the brain did not ask for. `busy` also means that the
+plan's limit is reached. One session is live by default: a new session id ends the old one.
+
+**How the brain talks to Claude.** The brain adds a short set of rules for the guide (`brain/prompt/guide.md`): answer
+for the ear; notes before general knowledge; say when the picture is not clear enough; never invent a part number or a
+value; say the hazard when a question touches a battery or mains power; never describe or identify people; how
+walkthroughs go. Claude starts every reply with one state line that the brain removes and turns into the `meta` event:
+
+```
+@@ walk=<id|none> step=<n>/<total> expect=<none|yesno|reading|choice> look=<yes|no>
+```
+
+When the line is missing the brain keeps the last state and passes the text on once that part of the answer is
+complete; words that come before a look-up without a state line are not passed on. If the conversation is lost, the
+brain starts a new one and tells it which walkthrough and step the wearer was on. Three things the brain does not
+leave to the rules:
+
+- An answer that was cut off does not count: the step stays where it was, and the next "next" gives the step nobody
+  heard.
+- A side question, "look", "tell me more" and "where was I" do not answer the guide's own question. When the reply
+  stays on the same step and its state line waits for nothing, the brain keeps what the guide was waiting for, so
+  the app goes on listening for the wearer's answer.
+- An answer that ends with a question is always waited for: when its state line said `expect=none`, the brain sends
+  a second `meta` with `expect=choice`.
+
+- **Brain A (the default): the owner's own Claude Code, run on the Mac inside the knowledge folder.** One process
+  per session, kept warm, started with only three tools (read a file, list files, search files), no other tools, no
+  connectors, no session file, and none of the owner's personal Claude Code settings. It uses the Claude plan the
+  owner already pays for, so there is no new bill; the brain refuses to start if an API key is in its environment. It can see paid extra
+  usage only on a request that already used it; it then stops asking until the plan's window has reset, or until
+  it is started again. To never pay, switch extra usage off in the Claude account.
+  The brain never reads, stores or forwards a login. This is one person using their own Claude Code on their own
+  computer for themselves. Anyone who wants to offer this to other people uses brain B.
+- **The model is a setting.** Measured on the owner's notes with real pictures (see [Measured so far](#measured-so-far)):
+  the fast setting (`claude-sonnet-5`, thinking off) started every answer in under a second; the careful setting
+  (`sonnet`, which thinks first) took 2 to 7 seconds on questions with a picture. The default is fast.
+- **Fake brain.** Fixed answers and a scripted walkthrough, for the app's tests and for trying the app with no
+  Claude at all.
+- **Brain B (later): the Claude API, called directly.** Pay-per-use, so it needs the owner's yes and a spending
+  cap on its key.
+
+The brain listens only on the address in its settings (the Mac's own address by default; the owner's private
+network address to reach it from the phone). It is never open to the internet. The link is plain HTTP: use an
+address on a network that encrypts by itself (a VPN), not a shared Wi-Fi.
 
 ### 3. Knowledge folder
 
-A folder on the owner's Mac with notes, checklists and equipment records. Its path is in git-ignored settings. This
-repository never contains it and never quotes it.
+A folder on the owner's Mac with notes, checklists and equipment records. Its path, and the list of files the brain
+reads at the start of a session, are in the brain's settings file, outside this repository. This repository never
+contains the folder and never quotes it. The brain refuses the home folder as the knowledge folder, a knowledge
+folder that holds the brain's own settings file, and one with a `.claude/settings.json` in it, because Claude Code
+would load that file and run its hooks.
+
+A walkthrough is only as good as the procedure behind it. Where the notes have a numbered procedure the guide
+walks it. Where they have none, requirement R15 applies. A short **bench brief** in the knowledge folder (one file
+with the walkthroughs written out, and the rules for hands-on work) is the place to put the ones the owner wants.
+
+### 4. Desk client
+
+`brain/bin/spotter` talks to the brain from a terminal on the Mac: type what you would say, attach a picture file,
+hear the answer through the Mac's speaker. It is how the brain and the walkthroughs are tried with no phone and no
+glasses, and how a new procedure in the notes is rehearsed before it is used at the bench.
 
 ## What Meta's kit provides
 
-Read from Meta's developer documentation, version 1.1, on 2026-11-28. Nothing here has been tried on the owner's
-glasses.
+Read from Meta's developer documentation (version 1.1) and the kit's own interfaces (version 1.1.0), 2026-11-28.
+The interfaces were compiled and run against simulated glasses. Nothing here has been tried on real glasses.
 
-| Subject | What the documentation says |
+| Subject | What the documentation and the interfaces say |
 |---|---|
 | Glasses | Ray-Ban Meta Gen 1 and Gen 2, Ray-Ban Meta Optics, Meta Ray-Ban Display, Oakley Meta HSTN, Oakley Meta Vanguard. |
-| Phone and tools | iOS 17.2 or later. Xcode 26.4 or later. |
+| The package | A binary Swift package. Each release is its own tag; the main branch has no package file, so the app pins an exact version. iOS 17.2 or later, device and simulator. |
 | Developer mode | Switched on in the Meta AI app. An unpublished app can then register and use the glasses with no review by Meta. Only one third-party app stays registered at a time. |
-| Permissions | Registration and the camera and microphone permissions are granted in the Meta AI app, once or always. |
-| Camera stream | 360 x 640, 504 x 896 or 720 x 1280, at 2, 7, 15, 24 or 30 frames a second. Each frame is compressed to fit the link, so a frame can look worse than its size suggests. |
-| Camera link | The two guides differ. The stream guide says quality is limited by Bluetooth. The iOS guide says the stream runs over a Wi-Fi network that the glasses host and the phone joins, which needs the Hotspot Configuration capability and the Local Network permission; without them there is no stream. |
-| Photo | A single still at up to the full sensor size, JPEG or HEIC. Beta: an app that uses it cannot be published yet. One photo at a time, and not while a stream runs. |
-| Sound | Two Bluetooth modes that exclude each other: high-quality output only, or two-way voice (mono, 8 or 16 kHz) with the microphones aimed at the wearer's voice. A camera stream can also carry microphone sound (beta), with room noise at its natural level. |
-| Speech | Speech recognition on the glasses, delivering text with partial and final results. Beta. It can stop after inactivity or a timeout. |
-| Start by voice | "Hey Meta, start *app name*" opens the app, also when it was not running. Marked experimental. It needs a project in the Wearables Developer Center and a version on a testing release channel. The app must answer every such start exactly once. |
-| Touch and buttons | Beta. A double tap on the temple arrives as "select"; the capture button reports short press, hold and double press. A single tap pauses or resumes the session and tap-and-hold stops it; the glasses keep those two for themselves. Which events real glasses deliver differs by model. |
-| Session | Started, paused or stopped, with no reason given. Folding the glasses stops it. Another app or a system feature can pause or stop it. |
-| Testing | Mock Device Kit: simulated glasses inside the app, for tests with no hardware. A MockDevice MCP server lets a coding agent drive the simulated glasses. |
-| Help for coding agents | A Claude Code plugin (`claude plugin marketplace add meta/meta-wearables-dat-ios`, then `claude plugin install mwdat-ios@mwdat-ios-marketplace`), a documentation search server, and an `AGENTS.md` in the kit's repository. |
+| Registration and permissions | Both open the Meta AI app. They belong to setup on the phone, not to a hands-free session. |
+| Camera stream | 360 x 640, 504 x 896 or 720 x 1280, at 2, 7, 15, 24 or 30 frames a second. Uncompressed frames stop arriving when the app leaves the foreground; the compressed (HEVC) stream keeps arriving and the app decodes it. There is no "latest frame" call: the app keeps its own. |
+| Camera link | The guides differ. One says quality is limited by Bluetooth; another says the stream runs over a Wi-Fi network that the glasses host and the phone joins, which needs the Hotspot Configuration capability and the Local Network permission. |
+| Stills and photos | A still from the running stream (JPEG or HEIC; size not documented; fails after 10 seconds). A separate full-size photo, beta, up to 4032 x 3024: the stream has to stop first, one at a time. |
+| Sound | The kit plays no sound: the app uses the iPhone's audio session. The Bluetooth voice mode (microphone and mono output) and the high-quality output mode exclude each other. Microphone sound can also ride on the camera stream (beta) without the voice mode. |
+| Speech | Recognition on the glasses, beta: text with partial and final results. No language setting, no custom vocabulary, no wake word. Reported to stop sending text about a minute after it starts. |
+| Start by voice | "Hey Meta, start *app name*" opens the app, also when it was not running. Experimental. It needs a project in the Wearables Developer Center and a version on a testing release channel. The app must answer every such start exactly once. |
+| Touch and buttons | Beta. A double tap on the temple arrives as "select"; the capture button reports short press, hold and double press. A single tap pauses or resumes the session and tap-and-hold stops it; the app receives neither. |
+| Session | Started, paused or stopped, with no reason given. Folding the glasses stops it, and opening them does not restart it. After a pause the beta features have to be started again. |
+| Testing | Mock Device Kit: simulated glasses inside the app. Camera feed from a video file or the phone's camera, a still, scripted speech text, taps, pause, fold, heat, battery, denied permissions. It cannot inject microphone sound. Tests that use it run inside the app on a simulator. |
 | Distribution | The App Store is not supported at present. Testers are invited by email to one private release channel. |
-| Acceptable use | Meta encourages "hands-free capture and logging" for inspection and repair, and "context on demand: the wearer points at something and asks; your app answers. Deliberate, not ambient." Its design principle: "narrow purpose, short retention, obvious to bystanders." Meta reviews apps and can withdraw access. |
+| Terms | The kit and its samples come under Meta's developer terms, not an open-source licence. Sample code may not be copied into an open repository. The terms ask for a privacy policy and limit what data from the glasses may be used for. |
+| Acceptable use | Meta encourages "guided procedures" and "context on demand: the wearer points at something and asks; your app answers. Deliberate, not ambient." No covert capture, no identifying people. |
+
+## Measured so far
+
+On the owner's Mac, 2026-11-28. Every figure is one to seven samples from one afternoon.
+
+**Time from sending the words to the first word of the answer, brain A, in the owner's real knowledge folder with
+real pictures.** The phone's own share (hearing the end of the question, the network) comes on top; with the iPhone
+recogniser on synthetic speech that was 0.7 to 1.7 seconds.
+
+| Kind of turn | Careful (`sonnet`) | Fast (`claude-sonnet-5`, thinking off) |
+|---|---|---|
+| "Next" | 1.0 to 2.2 s | 0.5 to 0.7 s |
+| Question with a picture | 2.1 to 4.3 s | 0.5 to 0.6 s |
+| Start of a walkthrough, with a picture | 6.9 s | 0.5 s |
+| "Where was I" | 0.4 to 0.6 s | 0.7 s |
+| First question of a session, notes not read beforehand | 5.8 s | not measured |
+| First question of a session, notes read at `/start` | 2.3 s | not measured |
+
+- The smaller, cheaper model was slower than the careful one on picture turns (3.5 to 10 s). It is not offered.
+- The state line was there in 102 of 103 turns over 12 runs. "Go back", "where was I", a side question, "tell me
+  more", a second walkthrough and a restart of the process all held.
+- Brain A refused to write a file and to run a command when asked to, and wrote nothing in the knowledge folder.
+
+**Simulated glasses.** A test app linked to Meta's kit built for the simulator from the command line, and 15 tests
+against the Mock Device Kit passed in 44 seconds: stream, still, speech text, double tap, pause, fold, heat, denied
+permission.
 
 ## Not known yet
 
-Each of these can change the design. They are in the order to test them.
+Each of these can change which setting is right. They are in the order to test them. The *First run* screen has a
+check for each one marked there.
 
-| # | Question | Why it matters | Tested in |
+| # | Question | Why it matters | Where |
 |---|---|---|---|
-| U1 | With the phone locked in a pocket, do the session, the camera and the listening keep running? | R1 depends on it. Meta's guides do not say. | Milestone 0 |
-| U2 | Which link carries the camera on the owner's glasses? While it runs, can the phone still reach the brain? | If the phone joins the glasses' Wi-Fi, the brain must be reached over the mobile network. | Milestone 0 |
-| U3 | Can a stream frame read small print (chip markings, labels) at bench distance? How long does a full photo take to arrive? | Decides between a stream frame and a photo per question. | Milestone 0 |
-| U4 | How long do the glasses last, and how warm do they get, with the camera ready for an hour? | Decides between a camera that stays on and one started per question. | Milestone 0 |
-| U5 | Can the glasses' speech recognition listen for a whole session? How well does it take part names and numbers? | Decides how the app hears the question. | Milestone 1 |
-| U6 | Can the app listen while it speaks? | Needed to interrupt a long answer with "stop". | Milestone 1 |
-| U7 | How long from the end of a question to the first spoken word with brain A? How much of the plan's allowance does an hour use? | R10, and the choice of brain. | Milestone 1 |
-| U8 | Does "Hey Meta, start …" open the app while the phone is locked? | Hands-free from the very start. | Milestone 3 |
-| U9 | Do the double tap and the capture button reach the app on the owner's model? | The backup for when talking is awkward. | Milestone 3 |
+| U1 | With the phone locked in a pocket, do the session, the camera and the hearing keep running, in each of the three hearing set-ups? | R1 depends on it. | First run |
+| U2 | Which link carries the camera on the owner's glasses? While it runs, can the phone still reach the brain, and how long does the change take? | If the phone joins the glasses' Wi-Fi, the brain must be reached over the mobile network. | First run |
+| U3 | Can a stream frame or a stream still read small print (chip markings, labels) at bench distance? How large and how late is the still? | Decides the picture way, and whether "read that" is needed. | First run |
+| U4 | How long do the glasses last, and how warm do they get, with the camera ready for an hour? | Decides between a camera that stays on and one started per question. | First run |
+| U5 | How does each recogniser write the key word, part names and numbers? How long after the last word does its final text come? | Decides the hearing set-up and the key word's spellings. | First run |
+| U6 | How much of its own voice does the app hear, and can "stop" get through while it speaks? | Decides whether an answer can be interrupted by voice or only by a double tap. | First run |
+| U7 | How long from the end of a question to the first spoken word, on the glasses, with each model setting? How much of the plan's allowance does an hour use? | R10, and the choice of model. | First session |
+| U8 | Does "Hey Meta, start ..." open the app while the phone is locked? | Hands-free from the very start. | After the Developer Center project exists |
+| U9 | Do the double tap and the capture button reach the app on the owner's model, and do speech and touch work in plain developer mode? | The backup for when talking is awkward. | First run |
+| U10 | How long does a reply window need to stay open, and does room noise ever get taken for "next" or "yes"? | The numbers in [What you can say](#what-you-can-say) are first guesses. | First sessions |
+| U11 | How does a long session behave? Every picture adds to the conversation; the brain starts a fresh one after a set number, once the session has been quiet for 30 seconds and the guide waits for nothing (at twice the number, at once), and carries the walkthrough over. | Sessions of an hour. | First long session |
 
-## Build order
+## State
 
-Smallest thing first. A milestone is done only when its last line is true.
+A part is **built** when its code and tests are in this repository and the tests pass. It is **proven** only when
+the owner has done the "proven when" line wearing the glasses. Until then every milestone below is unproven.
 
-### Milestone 0: prove the risky parts
+| Part | Built | Tested without glasses | Proven when |
+|---|---|---|---|
+| Brain: calls, events, brain A, fake brain, state line, restart with the walkthrough kept | | | The three examples run from the desk client against the owner's notes. |
+| Desk client | | | The owner has walked one procedure with it. |
+| SpotterCore: words, windows, own-voice filter, sentences, brain client, the session loop | | | Ten questions at the bench with the phone in a pocket (R2 to R9). |
+| App: glasses session, stream, still, hearing set-ups, speaking, tones | | | A 30-minute session without the phone being touched (R1), including a walkthrough (R11 to R14). |
+| First run screen | | | U1 to U6 and U9 are answered in the table above. |
+| Start by voice, double tap, capture button | | | A session starts and ends with the phone never leaving the pocket. |
 
-No app of our own yet.
+### First run on glasses
 
-- Build Meta's sample app (`samples/CameraAccess` in `meta/meta-wearables-dat-ios`) onto the owner's phone in
-  developer mode.
-- Answer U1 to U4 with it, and write the answers into the table above in place of the questions.
-- **Done when** the answers are in this file and the design in [Parts](#parts) is confirmed or changed to fit them.
-
-### Milestone 1: ask and hear
-
-- The app: start with a tap, key word and question, one picture, brain A, spoken answer, tones.
-- Brain A with `/ask`, `/end` and `/health`, and a fake brain for the app's tests.
-- Tests run on simulated glasses.
-- **Done when** the owner has asked ten questions about real equipment with the phone in a pocket, R2 to R9 hold,
-  and U5 to U7 are answered.
-
-### Milestone 2: whole sessions
-
-- Follow-up questions, "say that again", "tell me more", "stop".
-- Recovery from a paused session, a lost connection and folded glasses, each with its sound.
-- **Done when** a 30-minute session runs without the phone being touched.
-
-### Milestone 3: hands-free start, and the backups
-
-- "Hey Meta, start *app name*". This needs the owner's project in the Wearables Developer Center.
-- Double tap or capture button for "look now".
-- A full-resolution photo for "read that", if U3 says it is needed.
-- **Done when** a session starts and ends by voice with the phone never leaving the pocket.
-
-### Milestone 4: keep and do
-
-Only on the owner's word: "save that", and tools the guide can run.
+The specification first said: prove the risky parts with Meta's sample before writing an app. The owner asked on
+2026-11-28 for the whole app instead. So every choice that the first run was meant to settle is a setting, and the
+app carries its own checks. The first run is still the first thing to do with glasses, and its answers are written
+into [Not known yet](#not-known-yet) in place of the questions. Steps: `docs/first-run.md`.
 
 ## Testing
 
-- App logic is tested against Meta's Mock Device Kit, so tests need no glasses.
-- The app's tests use a fake brain. The brain's tests use fixed questions and fixed pictures.
-- What only real glasses can show is listed as the "done when" line of each milestone, and the owner does it wearing
-  them.
+- `brain/`: `npm test`. The calls, the events, the state line, replacing and cancelling an answer, restart with the
+  walkthrough kept, the token, limits. Brain A's own code is tested against a stand-in for Claude Code that speaks
+  the same JSON lines with made-up words, so no test uses the plan. A separate, manual check (`npm run check:live`,
+  15 to 16 model turns on the plan) walks a made-up knowledge folder with the real Claude Code: a path walk, a
+  checklist the notes lack, a step that asks for a reading, a fault-finding list that skips steps, and a restart.
+- `ios/Packages/SpotterCore`: `swift test` on the Mac. No simulator, no audio, no kit.
+- `ios/`: tests inside the app on a simulator, against Meta's Mock Device Kit and the fake brain: a whole scripted
+  walkthrough, pause and resume, folded glasses, denied permission, lost connection.
+- What only real glasses can show is the "proven when" column in [State](#state), and the owner does it wearing them.
+- Tests and examples in this repository use a made-up knowledge folder. No picture, sound or text from a real
+  session is ever committed.
+
+How to run each: `docs/testing.md`.
 
 ## Open decisions
 
 These are the owner's.
 
-| Decision | Proposed |
-|---|---|
-| The app's spoken name for "Hey Meta, start …". Meta asks for a name that is clear when spoken. | "Bench Spotter" |
-| The key word that starts a question. | "Spotter" |
-| Which brain. | A, and B only if R10 fails |
-| Keep anything from a session. | No |
-| Licence for this repository. | Not chosen |
+| Decision | Proposed | Why |
+|---|---|---|
+| The app's spoken name for "Hey Meta, start ...". | "Bench Spotter" | Meta asks for a name that is clear when spoken. |
+| The key word that starts a question. | "Okay Spotter" | On synthetic voices the bare word "Spotter" was mis-heard for two of three; "Okay Spotter" was heard for all three. "Hey Meta" belongs to the glasses and cannot be used; the bare word "Meta" was heard as "meter". |
+| The model setting. | Fast | See [Measured so far](#measured-so-far). To be heard side by side. |
+| A bench brief with the walkthroughs the notes do not have. | A draft for the owner to correct | Two of the three examples have no written procedure. |
+| Keep anything from a session. | No | R9. |
+| The setting on the owner's Claude account that lets conversations be used to improve models. | Off | Pictures from the glasses go to Claude; see [PRIVACY.md](PRIVACY.md). |
+| Licence for this repository. | Not chosen | |
 
 ## Setup only the owner can do
 
 1. Update the glasses and the Meta AI app.
 2. In the Meta AI app, turn on developer mode: Settings, App Info, tap the App version number five times, then switch
    Developer Mode on.
-3. Sign up at the Wearables Developer Center and create a project. Starting by voice needs it.
-4. Say which glasses they are (Gen 1 or Gen 2).
+3. On the iPhone, turn on Developer Mode (Settings, Privacy & Security), so a build from Xcode can be installed.
+4. Put the signing team and the app's identifier in `ios/Config/Secrets.xcconfig` (git-ignored; see
+   `docs/setup.md`), and switch on the Hotspot Configuration capability for that identifier.
+5. Sign up at the Wearables Developer Center and create a project. Starting by voice needs it.
+6. Say which glasses they are (Gen 1 or Gen 2).
 
 ## Rules for this repository
 
 It is public.
 
 - No keys, tokens or passwords, and no file that holds one.
-- Nothing from the knowledge folder, and no pictures or sound from a session.
+- Nothing from the knowledge folder, and no pictures, sound or text from a session.
 - No people's names, addresses, computer names or network addresses.
-- Settings that differ per computer live in git-ignored files.
+- No code copied from Meta's samples, none of Meta's frameworks, and no long quotes of Meta's documentation. The
+  kit is referenced by its address and version.
+- Settings that differ per computer live in git-ignored files or outside the repository.
 - Used at the owner's own bench. Not around people who have not agreed to a camera.
 
 ## Sources
@@ -270,3 +451,8 @@ Meta's developer documentation, read 2026-11-28:
 - Acceptable use: https://wearables.developer.meta.com/docs/develop/dat/acceptable-use/
 - The kit for iOS: https://github.com/meta/meta-wearables-dat-ios
 - The same documentation as plain text, for coding agents: https://wearables.developer.meta.com/llms.txt
+
+Claude Code, read 2026-11-28:
+
+- Running it from a program: https://code.claude.com/docs/en/headless
+- What it keeps and sends: https://code.claude.com/docs/en/data-usage
