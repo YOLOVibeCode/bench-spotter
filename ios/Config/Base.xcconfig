@@ -1,0 +1,17 @@
+// Settings every computer shares. This file is committed.
+//
+// What differs per computer (the signing team, the owner's own app identifier) goes in Secrets.xcconfig
+// beside this file. That file is git-ignored and may be absent: the simulator needs neither.
+// Copy Secrets.example.xcconfig to Secrets.xcconfig to begin.
+
+// The app's identifier. A real phone needs one that belongs to the owner's team.
+BENCH_SPOTTER_BUNDLE_ID = com.example.benchspotter
+
+// The scheme of the links that open the app: the pairing link from the brain, and the answer from the
+// Meta AI app after registration or a permission request. SpotterCore's PairingLink uses the same word.
+BENCH_SPOTTER_URL_SCHEME = benchspotter
+
+// No team by default. The simulator builds and runs without one.
+DEVELOPMENT_TEAM =
+
+#include? "Secrets.xcconfig"

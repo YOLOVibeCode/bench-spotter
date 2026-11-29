@@ -1,0 +1,96 @@
+# The Xcode project, as text. Make the project file with:   cd ios && xcodegen generate
+# BenchSpotter.xcodeproj is made from this file and is not committed.
+name: BenchSpotter
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  # The app's logic. No hardware, no kit. Tested on the Mac with `swift test`.
+  SpotterCore:
+    path: Packages/SpotterCore
+  # Meta's Wearables Device Access Toolkit. Each release is its own tag, and the main branch has no
+  # package file, so this is pinned to one exact version.
+  MetaWearablesDAT:
+    url: https://github.com/meta/meta-wearables-dat-ios
+    exactVersion: 1.1.0
+targets:
+  BenchSpotter:
+    type: application
+    platform: iOS
+    sources:
+      - path: BenchSpotter
+      # Pictures for the simulated glasses, made by scripts/make-fixtures.swift. Debug builds only.
+      - path: Fixtures
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(BENCH_SPOTTER_BUNDLE_ID)
+        PRODUCT_NAME: BenchSpotter
+        # The hand-written file carries what a build setting cannot (the kit's nested entry). Xcode adds
+        # the INFOPLIST_KEY_ settings below to it.
+        INFOPLIST_FILE: BenchSpotter/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGN_ENTITLEMENTS: BenchSpotter/BenchSpotter.entitlements
+        TARGETED_DEVICE_FAMILY: "1"
+      configs:
+        Debug:
+          # Only the simulated glasses use the phone's own camera, and only debug builds have them.
+          INFOPLIST_KEY_NSCameraUsageDescription: "In a debug build, simulated glasses can use this phone's camera in place of the glasses' camera."
+        Release:
+          # The test pictures are for the simulated glasses, and a release build has none.
+          EXCLUDED_SOURCE_FILE_NAMES: "bench-feed.mov bench-still.jpg bench-photo.jpg"
+    dependencies:
+      - package: SpotterCore
+        product: SpotterCore
+      - package: MetaWearablesDAT
+        product: MWDATCore
+      - package: MetaWearablesDAT
+        product: MWDATCamera
+      - package: MetaWearablesDAT
+        product: MWDATSpeech
+      - package: MetaWearablesDAT
+        product: MWDATInputs
+      # The simulated glasses. Every line of code that uses them is inside `#if DEBUG`, so a release build
+      # never switches them on. Their library is still copied into a release build: Xcode has no way to
+      # link a package product in one configuration only.
+      - package: MetaWearablesDAT
+        product: MWDATMockDevice
+  # Tests that run inside the app on a simulator, against the simulated glasses. The kit will not start
+  # without a host app, so nothing that touches it can be tested with `swift test`.
+  BenchSpotterTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: BenchSpotterTests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: $(BENCH_SPOTTER_BUNDLE_ID).tests
+    dependencies:
+      - target: BenchSpotter
+      - package: SpotterCore
+        product: SpotterCoreTesting
+schemes:
+  BenchSpotter:
+    build:
+      targets:
+        BenchSpotter: all
+        BenchSpotterTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - BenchSpotterTests
