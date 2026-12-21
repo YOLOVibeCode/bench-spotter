@@ -55,6 +55,14 @@
 	<string>Bench Spotter talks to your glasses over Bluetooth.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Bench Spotter gets the camera picture from your glasses over a Wi-Fi link between the glasses and this phone, and reaches the brain on your own network.</string>
+	<key>WiFiAwareServices</key>
+	<dict>
+		<key>_meta-datax._tcp</key>
+		<dict>
+			<key>Subscribable</key>
+			<dict/>
+		</dict>
+	</dict>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_bonjour._tcp</string>

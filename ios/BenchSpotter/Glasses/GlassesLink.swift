@@ -2,6 +2,7 @@ import Foundation
 import MWDATCamera
 import MWDATCore
 import SpotterCore
+import UIKit
 
 /// The glasses: registration, permissions, which pair is in reach, and the session with its camera stream.
 ///
@@ -26,6 +27,11 @@ import SpotterCore
 ///
 /// Registration and permission requests open the Meta AI app. They are for setup on the phone, and the link
 /// refuses them while a session runs. Starting a session only ever checks, silently.
+///
+/// The camera link: when the kit asks to pair over Wi-Fi Aware, the link follows `LinkPairingRules`. With the
+/// phone in the owner's hand the code goes on the screen (`status.linkPairing`) and the owner answers with
+/// `answerLinkPairing`; a stream that is starting waits for that. With the phone put away the request is turned
+/// down at once, and the kit uses the glasses' hotspot.
 actor GlassesLink: GlassesEvents {
 
     /// The camera: the newest frame and stills. `GlassesPictures` reads from it.
@@ -42,6 +48,7 @@ actor GlassesLink: GlassesEvents {
         case sessionError(Int, DeviceSessionError)
         case stream(Int, StreamState)
         case streamError(Int, StreamError)
+        case linkPairing(LinkPairingUpdate)
     }
 
     private nonisolated let eventHub = Broadcast<GlassesEvent>()
@@ -76,8 +83,22 @@ actor GlassesLink: GlassesEvents {
     private var features: [any GlassesFeature] = []
     private var inputs: GlassesInputs?
 
-    init(config: GlassesConfig = GlassesConfig(), clock: any SpotterClock = SystemClock()) {
+    // The camera link
+    private var pairingRules = LinkPairingRules()
+    /// The request whose code is on the screen.
+    private var pairingRequest: (any LinkPairingRequest)?
+    /// When a pairing last stopped holding up the camera. A stream that is starting gets its usual time again
+    /// from here, since the kit only then goes on with Wi-Fi Aware or the hotspot.
+    private var pairingSettled: ContinuousClock.Instant?
+    private nonisolated let inFront: @Sendable () async -> Bool
+
+    /// `inFront` says whether the owner can see the screen. Tests hand in their own.
+    init(
+        config: GlassesConfig = GlassesConfig(), clock: any SpotterClock = SystemClock(),
+        inFront: @escaping @Sendable () async -> Bool = { await GlassesLink.appIsInFront() }
+    ) {
         self.config = config
+        self.inFront = inFront
         camera = GlassesCamera(config: config)
         audio = StreamAudio(clock: clock)
         (inbox, post) = AsyncStream.makeStream(of: Signal.self)
@@ -223,6 +244,80 @@ actor GlassesLink: GlassesEvents {
         }
     }
 
+    // MARK: - The camera link (Wi-Fi Aware)
+
+    /// True when the app is in front and the phone unlocked: the owner can read a code on the screen.
+    static func appIsInFront() async -> Bool {
+        await MainActor.run { UIApplication.shared.applicationState == .active }
+    }
+
+    /// What the kit says about pairing the camera link. The kit's own updates come here; tests call it with
+    /// requests of their own, since the simulated glasses never ask.
+    func took(_ update: LinkPairingUpdate) async {
+        switch update {
+        case .asks(let request):
+            let action = pairingRules.asked(
+                code: request.code, device: request.device, link: config.cameraLink, inFront: await inFront())
+            if action == .cancel {
+                pairingRequest = nil
+                await request.cancel()
+            } else {
+                pairingRequest = request
+            }
+        case .finished(let outcome, let device):
+            pairingRules.finished(outcome, device: device)
+            if !pairingRules.state.busy { pairingRequest = nil }
+        }
+        pairingChanged()
+    }
+
+    /// The owner pressed "Pair" (`pair` true) or "Use the glasses' hotspot" for the code on the screen.
+    func answerLinkPairing(pair: Bool) async {
+        let action = pairingRules.ownerSaid(pair: pair)
+        guard let request = pairingRequest else {
+            pairingChanged()
+            return
+        }
+        switch action {
+        case .confirm:
+            pairingChanged()
+            await request.confirm()
+        case .cancel:
+            pairingRequest = nil
+            pairingChanged()
+            await request.cancel()
+        case .nothing:
+            break
+        }
+    }
+
+    private func pairingChanged() {
+        let now = pairingRules.state
+        // Answered, turned down, paired or failed: from here the kit goes on, one way or the other.
+        if !now.busy, now != current.linkPairing { pairingSettled = .now }
+        current.linkPairing = now
+        publish()
+    }
+
+    /// Whether a stream that began starting at `began` has had its time. It has not while a pairing of the
+    /// camera link is on the screen or under way; a pairing that ended gives it its usual time again, counted
+    /// from the end.
+    static func streamStartIsOver(
+        now: ContinuousClock.Instant, began: ContinuousClock.Instant, pairingBusy: Bool,
+        pairingSettled: ContinuousClock.Instant?, usualSeconds: Double
+    ) -> Bool {
+        if pairingBusy { return false }
+        var from = began
+        if let pairingSettled, pairingSettled > began { from = pairingSettled }
+        return from.duration(to: now) >= .milliseconds(Int(max(0, usualSeconds) * 1000))
+    }
+
+    private func streamStartIsOver(since began: ContinuousClock.Instant) -> Bool {
+        Self.streamStartIsOver(
+            now: .now, began: began, pairingBusy: current.linkPairing.busy, pairingSettled: pairingSettled,
+            usualSeconds: config.streamStartSeconds)
+    }
+
     // MARK: - The session
 
     /// Starts a session with the glasses and the camera stream. Returns when the stream is running.
@@ -323,6 +418,7 @@ actor GlassesLink: GlassesEvents {
         }
         for watcher in watchers { watcher.cancel() }
         watchers = []
+        pairingRequest = nil
         for tokens in deviceTokens.values { for token in tokens { await token.cancel() } }
         deviceTokens = [:]
         post.finish()
@@ -537,9 +633,13 @@ actor GlassesLink: GlassesEvents {
         }
         current.streamAudio = wantSound
         made.stream.start()
-        await waitUntil(seconds: config.streamStartSeconds) {
+        // The first stream with a pair of glasses may bring a request to pair the camera link. While the owner
+        // answers it on the phone, the stream waits.
+        let began = ContinuousClock.now
+        await waitUntil(seconds: config.streamStartSeconds + max(0, config.linkPairingSeconds)) {
             if made.stream.state == .streaming || session.state == .stopped { return true }
-            return await self.openFailure != nil
+            if await self.openFailure != nil { return true }
+            return await self.streamStartIsOver(since: began)
         }
         guard made.stream.state == .streaming, mine == generation else {
             throw await giveUp(mine, openFailure ?? .cameraFailed("the camera stream did not start"))
@@ -623,6 +723,12 @@ actor GlassesLink: GlassesEvents {
                 for await list in wearables.devicesStream() { post.yield(.devices(list)) }
             })
         watchers.append(
+            Task { [post] in
+                for await state in wearables.wiFiAwarePairingUpdates {
+                    if let update = LinkPairingUpdate(state) { post.yield(.linkPairing(update)) }
+                }
+            })
+        watchers.append(
             Task { [weak self, inbox] in
                 for await signal in inbox { await self?.handle(signal) }
             })
@@ -673,6 +779,8 @@ actor GlassesLink: GlassesEvents {
             current.stream = GlassesStatus.Camera(state)
             publish()
             if state == .stopped { await streamStopped(in: from) }
+        case .linkPairing(let update):
+            await took(update)
         case .streamError(let from, let error):
             guard from == generation else { return }
             if error == .hingesClosed { sawHingesClosed = true }

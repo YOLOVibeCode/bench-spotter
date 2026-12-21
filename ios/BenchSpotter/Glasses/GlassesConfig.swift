@@ -45,6 +45,13 @@ struct GlassesConfig: Codable, Sendable, Equatable {
     var jpegQuality = 0.8
     /// The sample rate asked for when the microphones' sound rides on the stream: 16000, 44100 or 48000.
     var streamAudioSampleRate = 16000
+    /// How the picture travels: over a direct Wi-Fi Aware link, paired once on the phone, or over the Wi-Fi
+    /// network the glasses host. See `CameraLink`.
+    var cameraLink = CameraLink.wifiAware
+    /// While the phone asks the owner to pair the camera link, a stream that is starting waits up to this long
+    /// on top of `streamStartSeconds`. The kit itself gives up on an unanswered request after a minute; the
+    /// phone's own pairing window takes some more.
+    var linkPairingSeconds = 120.0
 
     // MARK: Stills and photos
 
@@ -119,6 +126,7 @@ struct GlassesConfig: Codable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case resolution, frameRate, maxFrameAgeSeconds, jpegQuality, streamAudioSampleRate
+        case cameraLink, linkPairingSeconds
         case photoSize, photoQuality
         case stillWaitSeconds, photoStreamStopSeconds, photoStartSeconds, photoCaptureSeconds
         case findGlassesSeconds, sessionStartSeconds, streamStartSeconds, stopReasonSeconds
@@ -137,6 +145,8 @@ struct GlassesConfig: Codable, Sendable, Equatable {
         try read(.maxFrameAgeSeconds, into: &maxFrameAgeSeconds)
         try read(.jpegQuality, into: &jpegQuality)
         try read(.streamAudioSampleRate, into: &streamAudioSampleRate)
+        try read(.cameraLink, into: &cameraLink)
+        try read(.linkPairingSeconds, into: &linkPairingSeconds)
         try read(.photoSize, into: &photoSize)
         try read(.photoQuality, into: &photoQuality)
         try read(.stillWaitSeconds, into: &stillWaitSeconds)

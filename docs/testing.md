@@ -3,7 +3,7 @@
 How to run every test in this repository, what each one shows, and what none of them can show. No test here
 needs glasses, a phone or Claude. The one check that uses the real Claude Code is run by hand and says so.
 
-The counts are from 2026-11-28.
+The counts are from 2026-11-28, and for the app on simulated glasses from 2026-12-20 (Meta's kit 1.2.0).
 
 ## In short
 
@@ -36,10 +36,10 @@ Anything after the script's name goes to `swift test`, for example `--filter Int
 
 ## The app on simulated glasses: `ios/scripts/test.sh`
 
-130 tests that run inside the app on a simulator, against Meta's Mock Device Kit (129 by themselves, and one
+150 tests that run inside the app on a simulator, against Meta's Mock Device Kit (149 by themselves, and one
 more with a fake brain named, below): start, pause, fold, glasses out
 of reach and back, pictures, speech as text, taps, the session runner with a whole walkthrough, the settings,
-the pairing link, the First run checks and every screen. The script makes its own simulator
+the pairing link, the pairing of the camera link over Wi-Fi Aware, the First run checks and every screen. The script makes its own simulator
 (`BenchSpotter-Test`) and uses no other. What each test file checks, and the rules for writing more:
 [`ios/README.md`](../ios/README.md#what-the-tests-cover).
 

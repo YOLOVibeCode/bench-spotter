@@ -61,15 +61,21 @@ Do this one first, with no session running. The brain has to be running on the M
 1. First run screen, "Reach the brain while the camera runs", Start.
 2. Wait about a minute. The phone asks the brain how it is three times, then starts a session with the
    camera, then asks every five seconds for a minute.
+3. The first time, the phone may ask "Pair the camera link?" with a code. Press **Pair** and follow the
+   phone's own pairing window (it may ask for the code). This keeps the phone on your Wi-Fi while the camera
+   runs. "Use the glasses' hotspot" skips it for now; the check then measures the hotspot way.
 
 Read in the result: how many of the calls were answered before and with the camera, how long they took,
 which networks the phone was on (Wi-Fi, mobile, or "a tunnel", which is what a private network app such
-as a VPN puts up), and how often the network changed.
+as a VPN puts up), how often the network changed, and the camera link: `wifiAware` or `hotspot` as set, then
+`paired`, `not-asked` (paired before, or the kit did not ask), `hotspot (owner)`, `hotspot (timed-out)` or
+`failed`. If it was paired or not asked, run the check once more and see that it is not asked again.
 
 - All answered, with and without the camera: the brain's address is good as it is.
-- Answered without the camera and not with it: the phone left your Wi-Fi for the glasses' own. Reach the
-  brain over a private network that also works over the mobile network ([setup.md](setup.md), step 8),
-  pair again, and repeat this check.
+- Answered without the camera and not with it: the phone left your Wi-Fi for the glasses' own. If the
+  camera link says `hotspot`, try pairing it (step 3) first. Otherwise reach the brain over a private
+  network that also works over the mobile network ([setup.md](setup.md), step 8), pair again, and repeat
+  this check.
 
 ### 2. Battery and heat (U4), started now
 

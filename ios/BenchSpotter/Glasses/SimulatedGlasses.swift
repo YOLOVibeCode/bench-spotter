@@ -142,6 +142,13 @@
             glasses.services.cameraCapture.simulateCaptureFailure()
         }
 
+        /// A poor camera link: each frame is dropped with this chance (0 to 1) and held back by up to this many
+        /// milliseconds. Zero for both is a perfect link again.
+        func setLossyLink(dropping chance: Double, delayUpToMilliseconds delay: Int) throws {
+            try glasses.services.camera.setFrameDropProbability(chance)
+            try glasses.services.camera.setFrameJitter(maxDelayMs: delay)
+        }
+
         /// Uses the pictures that come with a debug build. Returns false when they are not in the app.
         @discardableResult
         func useBundledPictures() -> Bool {

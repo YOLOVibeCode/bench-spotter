@@ -30,7 +30,7 @@
   token. Never set `ANTHROPIC_API_KEY` for it. A new paid service or a pay-per-use key needs the owner's yes first.
 - Meta's kit: read `AGENTS.md` in `meta/meta-wearables-dat-ios` before writing code against it, and test with its
   Mock Device Kit. Its documentation as plain text starts at https://wearables.developer.meta.com/llms.txt and one
-  guide is `…/llms.txt?product=all&version=1.1&document=products/dat/sections/guides/<name>` (for example
+  guide is `…/llms.txt?product=all&version=1.2&document=products/dat/sections/guides/<name>` (for example
   `streaming`, `voice-invocations`, `build-integration-ios`). A green test on simulated glasses says nothing about
   frame rate, picture quality, sound or heat on real ones.
 - Commits and pull requests carry no AI attribution lines.

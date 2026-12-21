@@ -24,7 +24,7 @@ packages:
   # package file, so this is pinned to one exact version.
   MetaWearablesDAT:
     url: https://github.com/meta/meta-wearables-dat-ios
-    exactVersion: 1.1.0
+    exactVersion: 1.2.0
 targets:
   BenchSpotter:
     type: application

@@ -23,6 +23,10 @@ enum GlassesProblem: Error, Sendable, Equatable {
     /// The glasses, or the kit's part on them, need an update.
     case glassesNeedUpdate
     case folded
+    /// The glasses are not being worn, so they will not start a session.
+    case notWorn
+    /// The phone does not let the app use the local network, so the camera stream cannot reach it over Wi-Fi.
+    case localNetworkNotAllowed
     /// Registration and permission requests open the Meta AI app. They are refused while a session runs.
     case setupOnly
     case sessionFailed(String)
@@ -46,6 +50,8 @@ enum GlassesProblem: Error, Sendable, Equatable {
         case .batteryLow: return "battery_low"
         case .glassesNeedUpdate: return "glasses_need_update"
         case .folded: return "folded"
+        case .notWorn: return "not_worn"
+        case .localNetworkNotAllowed: return "local_network_not_allowed"
         case .setupOnly: return "setup_only"
         case .sessionFailed: return "session_failed"
         case .cameraFailed: return "camera_failed"
@@ -68,6 +74,9 @@ enum GlassesProblem: Error, Sendable, Equatable {
         case .batteryLow: return "The battery of the glasses is too low."
         case .glassesNeedUpdate: return "The glasses need an update. Open the Meta AI app."
         case .folded: return "The glasses were folded."
+        case .notWorn: return "Put the glasses on, then start again."
+        case .localNetworkNotAllowed:
+            return "The phone does not let Bench Spotter use the local network. Allow it in the phone's Settings, under Bench Spotter."
         case .setupOnly: return "That can only be done before a session starts."
         case .sessionFailed: return "The session with the glasses did not start."
         case .cameraFailed: return "The camera of the glasses stopped."
@@ -106,6 +115,7 @@ extension GlassesProblem {
         case .batteryCritical, .peakPowerShutdown: self = .batteryLow
         case .datAppOnTheGlassesUpdateRequired, .insufficientSDKVersion: self = .glassesNeedUpdate
         case .notRegistered: self = .notRegistered
+        case .deviceNotWorn: self = .notWorn
         default: self = .sessionFailed(error.description)
         }
     }
@@ -117,6 +127,7 @@ extension GlassesProblem {
         case .thermalHot: self = .tooHot
         case .batteryLow, .peakPowerLimit: self = .batteryLow
         case .audioStreamingError: self = .streamAudioUnavailable(error.description)
+        case .localNetworkPermissionDenied: self = .localNetworkNotAllowed
         default: self = .cameraFailed(error.description)
         }
     }
@@ -236,6 +247,8 @@ struct GlassesStatus: Sendable, Equatable {
     var inputsActive = false
     /// The microphones' sound rides on the camera stream.
     var streamAudio = false
+    /// The camera link: Wi-Fi Aware or the glasses' hotspot, and a pairing on the phone's screen.
+    var linkPairing = LinkPairingState.notAsked
     /// The last thing that went wrong. Cleared when a session starts, and when the part that reported it says
     /// that it is over (`GlassesLink.resolve`).
     var problem: GlassesProblem?

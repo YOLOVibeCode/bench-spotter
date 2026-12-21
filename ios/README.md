@@ -3,8 +3,8 @@
 The specification is the [README](../README.md) at the top of the repository. This file says what is in
 `ios/`, how to build and test it, and how to build on it.
 
-**State (2026-11-28):** built: the glasses layer, the voice layer, the session runner and the four screens.
-Inside the app on a simulator, against simulated glasses, there are 130 tests: 129 pass, and one more is
+**State (2026-11-28, kit 1.2.0 since 2026-12-20):** built: the glasses layer, the voice layer, the session runner and the four screens.
+Inside the app on a simulator, against simulated glasses, there are 150 tests: 149 pass, and one more is
 skipped unless a fake brain is named (it passes then). SpotterCore has 239 tests on the Mac, two of which
 run only when a fake brain is named. The app has been installed and started on a real iPhone (2026-11-29); nothing else has been tried on a phone, and nothing on real glasses. How the app is put together, its settings and its tones: [`docs/app.md`](../docs/app.md).
 
@@ -26,7 +26,7 @@ Fixtures/                three test pictures for the simulated glasses, made by 
 scripts/                 test.sh, core-test.sh, hear-on-mac.sh, make-fixtures.swift
 ```
 
-Meta's kit is not in this repository. `project.yml` names it by address and exact version (1.1.0), and Xcode
+Meta's kit is not in this repository. `project.yml` names it by address and exact version (1.2.0), and Xcode
 fetches it. Building needs the kit, under Meta's developer terms.
 
 ## Build and test
@@ -92,6 +92,7 @@ To open the project in Xcode: `cd ios && xcodegen generate && open BenchSpotter.
 | `RunnerTests` | The same, through the session runner: a question after the key word, a yes-or-no reply and "next" with no key word, a side question, "say that again", a pause, a call that takes the sound, a lost network, glasses out of reach and back, folded glasses. Then: stop and start again, a phone that is not paired, no glasses (also with a brain that does not answer), "Hey Meta, start", the "headset" start order, the "stream" set-up, the "still" picture way, Stop before the glasses are started, Stop during a start, Stop while the brain has not answered its start, an iPhone recogniser that stops, and the line about a glasses' recogniser that could not start, which goes when it listens again. |
 | `PlanTests` | Which pieces each of the three hearing set-ups and two picture ways gets, and in which order they start. The gate: one tone for going away and one for coming back, whatever the reasons. |
 | `VoiceTests` | The six tones can be told apart and have no clicks; the audio engine starts, plays them and stops; the voice speaks, stops at once and never leaves a waiter hanging; sound is brought to the recogniser's format; the first recogniser that starts does the listening, and a stop during a start is not lost; the older recogniser's request keeps the sound on the phone; the sound route in words; the network watch; the stand-in guide. |
+| `CameraLinkTests` | The Wi-Fi Aware pairing of the camera link: the rules on their own, then the link and the screen with requests made up by the test (the simulated glasses never ask). The hotspot setting and a phone that is put away turn a request down at once; "Pair" confirms and "Use the glasses' hotspot" declines; nobody answering ends as timed out; a stream that is starting waits while the code is on the screen; the code is never in a short word; the setting is kept. Kit 1.2.0 on simulated glasses: glasses that are not worn refuse a session with their own words, and a link that drops three frames in ten still gives a fresh picture. |
 | `SettingsTests` | The settings are kept between runs of the app and settings from an older build still load; an address and token typed by hand go into the Keychain only; "Check the brain". |
 | `FirstRunTests`, `ScreenTests` | Every check of the First run screen runs to its end against simulated glasses and writes a result with no words, pictures or addresses in it; a result names the stream's size and rate as they are in use; a check that needs hearing says why when no recogniser started; every screen draws, and is covered while the app is not in front. |
 | `BrainCrossTests` | The app and the brain together, over real HTTP against the repository's fake brain. Skipped unless a brain is named (below), and skipped when the brain that is named is not the fake one. |
@@ -175,7 +176,7 @@ a release build, unused, because Xcode cannot link a package product in one conf
 
 [`docs/setup.md`](../docs/setup.md) has every step, from a clean Mac to the paired app. In short: copy
 `Config/Secrets.example.xcconfig` to `Config/Secrets.xcconfig`, put in your team and an app identifier of your
-own, and switch on the Hotspot Configuration capability for that identifier. An unsigned build for a phone
+own, and switch on the Hotspot Configuration and Wi-Fi Aware capabilities for that identifier. An unsigned build for a phone
 compiles, debug and release (`xcodebuild build ... -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO`);
 a signed one has not been made.
 

@@ -19,6 +19,7 @@ struct GlassesSetupView: View {
                 if let heat = glasses.glasses?.heat, heat != .unknown { FactRow("Heat", heat.rawValue) }
                 FactRow("Session", glasses.session.rawValue)
                 FactRow("Camera stream", glasses.stream.rawValue)
+                FactRow("Camera link", glasses.linkPairing.words)
                 FactRow("Taps and button", glasses.inputsActive ? "on" : "off")
                 FactRow("\"Hey Meta, start\"", model.voiceStart.isListening ? "listening" : "not listening")
                 if let problem = glasses.problem {
@@ -46,11 +47,14 @@ struct GlassesSetupView: View {
                     ForEach(GlassesConfig.frameRates, id: \.self) { Text("\($0)").tag($0) }
                 }
                 NumberRow(name: "A frame is too old after", value: $store.all.glasses.maxFrameAgeSeconds, range: 0.5...10)
+                Picker("Link", selection: $store.all.glasses.cameraLink) {
+                    ForEach(CameraLink.allCases, id: \.self) { Text($0.words).tag($0) }
+                }
                 Toggle("Take the double tap and the button", isOn: $store.all.glasses.useInputs)
             } header: {
                 Text("Camera stream")
             } footer: {
-                Text("These take effect when the app is next opened, not at the next session. Bringing the app back to the front is not enough: close it fully (swipe it away in the app switcher) and open it again. A low frame rate keeps the camera ready for little power.")
+                Text("These take effect when the app is next opened, not at the next session. Bringing the app back to the front is not enough: close it fully (swipe it away in the app switcher) and open it again. A low frame rate keeps the camera ready for little power. Wi-Fi Aware needs iOS 26.5 or later and a pairing once, with a code on this screen; without one the glasses' hotspot is used.")
             }
         }
         .navigationTitle("Glasses")

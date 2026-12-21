@@ -184,6 +184,14 @@ while the guide is speaking is dropped without a sound; whether it should stop t
 | `still` | A still taken from the running stream when the question ends. | No decoding. Its size and delay on real glasses are not documented. |
 | `photo` | A full-resolution photo, for "read that". | The stream has to stop first and other features have to be restarted after. Off by default. |
 
+**The camera link: a setting.** From version 1.2.0 Meta's kit can carry the camera over a direct Wi-Fi Aware
+link (experimental, iOS 26.5 or later), so the phone stays on its own Wi-Fi and keeps reaching the brain. The
+first stream with a pair of glasses brings a request to pair, with a code. With the phone in hand the app shows
+the code and asks "Pair the camera link?"; a stream that is starting waits for the answer. With the phone put
+away nobody can read the code, so the app turns the request down at once and the kit uses the glasses' own
+hotspot for that stream, as before. The setting `hotspot` turns every request down. The Glasses page of
+Settings shows which way the camera came.
+
 A fresh picture goes with a key-word question, "look", "next" and a spoken reply. It does not go with "say that
 again", "where was I", "go back" or "tell me more". Pictures are sent at no more than 1,280 pixels on the long side.
 
@@ -303,8 +311,9 @@ glasses, and how a new procedure in the notes is rehearsed before it is used at 
 
 ## What Meta's kit provides
 
-Read from Meta's developer documentation (version 1.1) and the kit's own interfaces (version 1.1.0), 2026-11-28.
-The interfaces were compiled and run against simulated glasses. Nothing here has been tried on real glasses.
+Read from Meta's developer documentation (version 1.1) and the kit's own interfaces (version 1.1.0), 2026-11-28;
+brought up to version 1.2.0 (documentation and interfaces) on 2026-12-20. The interfaces were compiled and run
+against simulated glasses. Nothing here has been tried on real glasses.
 
 | Subject | What the documentation and the interfaces say |
 |---|---|
@@ -313,13 +322,13 @@ The interfaces were compiled and run against simulated glasses. Nothing here has
 | Developer mode | Switched on in the Meta AI app. An unpublished app can then register and use the glasses with no review by Meta. Only one third-party app stays registered at a time. |
 | Registration and permissions | Both open the Meta AI app. They belong to setup on the phone, not to a hands-free session. |
 | Camera stream | 360 x 640, 504 x 896 or 720 x 1280, at 2, 7, 15, 24 or 30 frames a second. Uncompressed frames stop arriving when the app leaves the foreground; the compressed (HEVC) stream keeps arriving and the app decodes it. There is no "latest frame" call: the app keeps its own. |
-| Camera link | The guides differ. One says quality is limited by Bluetooth; another says the stream runs over a Wi-Fi network that the glasses host and the phone joins, which needs the Hotspot Configuration capability and the Local Network permission. |
+| Camera link | The guides differ. One says quality is limited by Bluetooth; another says the stream runs over a Wi-Fi network that the glasses host and the phone joins, which needs the Hotspot Configuration capability and the Local Network permission. From 1.2.0 (experimental, iOS 26.5 or later): when the app declares Wi-Fi Aware in its Info.plist and entitlements, the stream uses a direct Wi-Fi Aware link and the phone stays on its own network. The first stream with a pair of glasses asks to pair, with a code for the app to show; the app confirms or declines, and with no answer within 60 seconds the kit falls back to the hotspot. A missing Local Network permission has its own error. 1.1.1 lifted a 500 kbps cap on the stream. |
 | Stills and photos | A still from the running stream (JPEG or HEIC; size not documented; fails after 10 seconds). A separate full-size photo, beta, up to 4032 x 3024: the stream has to stop first, one at a time. |
 | Sound | The kit plays no sound: the app uses the iPhone's audio session. The Bluetooth voice mode (microphone and mono output) and the high-quality output mode exclude each other. Microphone sound can also ride on the camera stream (beta) without the voice mode. |
 | Speech | Recognition on the glasses, beta: text with partial and final results. No language setting, no custom vocabulary, no wake word. Reported to stop sending text about a minute after it starts. |
 | Start by voice | "Hey Meta, start *app name*" opens the app, also when it was not running. Experimental. It needs a project in the Wearables Developer Center and a version on a testing release channel. The app must answer every such start exactly once. |
 | Touch and buttons | Beta. A double tap on the temple arrives as "select"; the capture button reports short press, hold and double press. A single tap pauses or resumes the session and tap-and-hold stops it; the app receives neither. |
-| Session | Started, paused or stopped, with no reason given. Folding the glasses stops it, and opening them does not restart it. After a pause the beta features have to be started again. |
+| Session | Started, paused or stopped, with no reason given. Folding the glasses stops it, and opening them does not restart it. After a pause the beta features have to be started again. From 1.2.0 a session refused because the glasses are not worn says so, and a stream the glasses end (a camera fault, another app, heat) stops with an error instead of staying paused. |
 | Testing | Mock Device Kit: simulated glasses inside the app. Camera feed from a video file or the phone's camera, a still, scripted speech text, taps, pause, fold, heat, battery, denied permissions. It cannot inject microphone sound. Tests that use it run inside the app on a simulator. |
 | Distribution | The App Store is not supported at present. Testers are invited by email to one private release channel. |
 | Terms | The kit and its samples come under Meta's developer terms, not an open-source licence. Sample code may not be copied into an open repository. The terms ask for a privacy policy and limit what data from the glasses may be used for. |
@@ -370,7 +379,7 @@ check for each one marked there.
 | # | Question | Why it matters | Where |
 |---|---|---|---|
 | U1 | With the phone locked in a pocket, do the session, the camera and the hearing keep running, in each of the three hearing set-ups? | R1 depends on it. | First run |
-| U2 | Which link carries the camera on the owner's glasses? While it runs, can the phone still reach the brain, and how long does the change take? | If the phone joins the glasses' Wi-Fi, the brain must be reached over the mobile network. | First run |
+| U2 | Which link carries the camera on the owner's glasses: Wi-Fi Aware, paired once on the phone, or the glasses' own hotspot? While it runs, can the phone still reach the brain, and how long does the change take? Does a request that was turned down come back at the next stream? | If the phone joins the glasses' Wi-Fi, the brain must be reached over the mobile network. Wi-Fi Aware should keep the phone on its own Wi-Fi. | First run |
 | U3 | Can a stream frame or a stream still read small print (chip markings, labels) at bench distance? How large and how late is the still? | Decides the picture way, and whether "read that" is needed. | First run |
 | U4 | How long do the glasses last, and how warm do they get, with the camera ready for an hour? | Decides the frame rate of the camera that stays on. A camera started per question is not built (see Later). | First run |
 | U5 | How does each recogniser write the key word, part names and numbers? How long after the last word does its final text come? | Decides the hearing set-up and the key word's spellings. | First run |
@@ -391,8 +400,9 @@ the owner has done the "proven when" line wearing the glasses. Until then every 
 | Brain: calls, events, brain A, fake brain, state line, restart with the walkthrough kept | 2026-11-28 | 429 tests with no Claude. The manual check with the real Claude Code on made-up notes passed R11 to R15 twice on the fast setting and once on the careful one. | The three examples run from the desk client against the owner's notes. Done once by the builder on 2026-11-28; the owner has not done it yet. |
 | Desk client | 2026-11-28 | Inside the brain's 429 tests. | The owner has walked one procedure with it. |
 | SpotterCore: words, windows, own-voice filter, sentences, brain client, the session loop | 2026-11-28 | 239 tests on the Mac; two of them run against the repository's fake brain when one is named. | Ten questions at the bench with the phone in a pocket (R2 to R9). |
-| App: glasses session, stream, still, hearing set-ups, speaking, tones | 2026-11-28 | 130 tests inside the app on a simulator against Meta's Mock Device Kit: 129 pass by themselves, one more with the fake brain named. Unsigned builds for a phone succeed, and on 2026-11-29 a signed build was installed and started on a real iPhone (nothing was run in it). The phone's sound in the headset way, a locked phone and Apple's recognisers on a phone were compiled and nothing more. | A 20-minute session without the phone being touched (R1), including a walkthrough (R11 to R14). |
+| App: glasses session, stream, still, hearing set-ups, speaking, tones | 2026-11-28 | 150 tests inside the app on a simulator against Meta's Mock Device Kit (kit 1.2.0 since 2026-12-20): 149 pass by themselves, one more with the fake brain named. Unsigned builds for a phone succeed, and on 2026-11-29 a signed build was installed and started on a real iPhone (nothing was run in it). The phone's sound in the headset way, a locked phone and Apple's recognisers on a phone were compiled and nothing more. | A 20-minute session without the phone being touched (R1), including a walkthrough (R11 to R14). |
 | First run screen | 2026-11-28 | Every check runs to its end on simulated glasses, with its time cut short. | U1 to U6 and U9 are answered in the table above. |
+| Camera link over Wi-Fi Aware (Meta's kit 1.2.0) | 2026-12-20 | The pairing rules, the question on the screen and the setting, with requests made up by the tests: Meta's simulated glasses never ask to pair. Glasses that are not worn refuse a session with their own words, and a link that drops three frames in ten still gives a fresh picture, both on simulated glasses. Unsigned builds for a phone succeed, debug and release; a signed one waits for the owner to sign in to Xcode again, after which automatic signing adds Wi-Fi Aware to the app's identifier. | The phone pairs with the owner's glasses once, and U2 shows the brain answering while the camera runs. |
 | Start by voice, double tap, capture button | 2026-11-28 | On simulated glasses, with the app in front. | A session starts and ends with the phone never leaving the pocket. |
 
 Two reviews, of the brain and of the app, each found defects, had every finding checked by a second reviewer who
@@ -436,6 +446,7 @@ These are the owner's.
 | The setting on the owner's Claude account that lets conversations be used to improve models. | Off | Pictures from the glasses go to Claude; see [PRIVACY.md](PRIVACY.md). |
 | A question after the key word while the guide is speaking. | Dropped without a sound, as built | The other ways: it stops the voice and is asked, or a tone says it was not taken. To be judged with the "Own voice" check of the first run (U6). |
 | A word one letter away from the key word, after "okay" ("Okay, spotted it"). | Counts as the key word (setting, on) | Recognisers may write the key word that way; the first run shows how they really write it (U5). |
+| A request to pair the camera link while the phone is put away. | Turned down at once; that stream uses the glasses' hotspot | Nobody can read the code, and the kit would hold the stream for a minute before giving up by itself. Pair once with the phone in hand (First run, U2). |
 | A short press of the glasses' capture button. | "Look": a picture goes to the guide | That button also takes the wearer's own photos. One setting switches taps and button off together. |
 | Speech with no key word in the 12 seconds after an answer and the two minutes after a check. | Sent with a picture | It may be somebody else's voice. A setting that sends no picture with such speech is not built. |
 | A pairing link to an address that is not on a private network. | Warned about, not refused | The owner may have a reason; the link is plain HTTP either way. |
@@ -449,7 +460,7 @@ These are the owner's.
    Developer Mode on.
 3. On the iPhone, turn on Developer Mode (Settings, Privacy & Security), so a build from Xcode can be installed.
 4. Put the signing team and the app's identifier in `ios/Config/Secrets.xcconfig` (git-ignored; see
-   `docs/setup.md`), and switch on the Hotspot Configuration capability for that identifier. That capability needs
+   `docs/setup.md`), and switch on the Hotspot Configuration and Wi-Fi Aware capabilities for that identifier. They need
    a paid Apple developer team.
 5. Sign up at the Wearables Developer Center and create a project. Starting by voice needs it, and a version of
    the app on a testing channel there that the owner joins as a tester.

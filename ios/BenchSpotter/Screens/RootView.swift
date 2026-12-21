@@ -63,6 +63,17 @@ struct RootView: View {
         } message: {
             Text(model.proposedPairingQuestion ?? "")
         }
+        // The glasses ask to send their camera over Wi-Fi Aware. Asked once per pair of glasses, and only while
+        // the app is in front: with the phone put away the link turns the request down by itself.
+        .alert(
+            "Pair the camera link?",
+            isPresented: Binding(get: { model.linkPairingCode != nil }, set: { _ in })
+        ) {
+            Button("Pair") { model.answerLinkPairing(pair: true) }
+            Button("Use the glasses' hotspot", role: .cancel) { model.answerLinkPairing(pair: false) }
+        } message: {
+            Text(Self.linkPairingQuestion(code: model.linkPairingCode ?? ""))
+        }
         .alert(
             "Pairing link",
             isPresented: Binding(get: { model.linkNotice != nil }, set: { if !$0 { model.dismissLinkNotice() } })
@@ -71,6 +82,13 @@ struct RootView: View {
         } message: {
             Text(model.linkNotice ?? "")
         }
+    }
+}
+
+extension RootView {
+    /// The question for a camera-link pairing. The code is the kit's; the phone's own window may ask for it.
+    static func linkPairingQuestion(code: String) -> String {
+        "Your glasses ask to send their camera over Wi-Fi Aware, so this phone can stay on your own Wi-Fi and keep reaching the brain.\n\nCode: \(code)\n\nPress Pair, then follow the phone's own pairing window; it may ask for this code. This is asked once for each pair of glasses."
     }
 }
 

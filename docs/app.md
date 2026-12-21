@@ -6,7 +6,7 @@ the wearer and when to choose which, the six tones, and every setting.
 The specification is the [README](../README.md). How to build and test: [`ios/README.md`](../ios/README.md).
 How to get it onto a phone: [setup.md](setup.md). What to do first with glasses: [first-run.md](first-run.md).
 
-**State (2026-11-28):** built. It runs in the iOS simulator against simulated glasses, and 129 tests pass
+**State (2026-11-28; Meta's kit 1.2.0 since 2026-12-20):** built. It runs in the iOS simulator against simulated glasses, and 149 tests pass
 there; one more runs only when a fake brain is named, and passes then. On 2026-11-29 the app was installed and started on a real iPhone; nothing beyond that has been tried on a phone, and nothing on real glasses. Where this file says "not tried", it means that.
 
 ## Two layers
@@ -43,6 +43,15 @@ hands out a frame, a still or a full photo, `GlassesSpeechSource` is the glasses
 timer that restarts it, `StreamAudio` hands on the microphones' sound that rides on the camera stream, and
 `SimulatedGlasses` (debug builds) is Meta's Mock Device Kit. [`ios/README.md`](../ios/README.md) has the
 details and the rules this layer keeps.
+
+The camera link (`Glasses/CameraLinkPairing.swift`). From Meta's kit 1.2.0 the first stream with a pair of
+glasses may bring a request to pair over Wi-Fi Aware, with a code. `LinkPairingRules` decides, with no kit:
+with the setting `hotspot`, or with the app not in front (the phone put away, where nobody can read the code),
+the request is turned down at once and the kit uses the glasses' hotspot; otherwise the code goes into the
+status, the screen asks "Pair the camera link?", and a stream that is starting waits until the owner has
+answered and the pairing is over, then has its usual time again. The code is never written into a log, a
+result or the status file. Meta's simulated glasses never ask to pair, so the tests hand the link requests
+of their own.
 
 A still or a full photo is never handed on as the file the glasses made. The picture is made again from its
 pixels, so nothing written into the file beside the picture goes to the brain: no place, no time, no name
@@ -304,8 +313,9 @@ app removes a pairing left over from an earlier install: a deleted app does not 
 | Frames a second | 7 | 2, 7, 15, 24 or 30. A low rate keeps the camera ready for little power. |
 | A frame is too old after | 2 s | An older frame is refused, and the question goes without a picture. |
 | Take the double tap and the button | on | |
+| Link | Wi-Fi Aware | How the picture travels: Wi-Fi Aware, paired once with a code, or the glasses' hotspot. See [Glasses](#glasses-glasses). |
 
-These four are read once, when the app is opened. A change takes effect the next time the app is opened,
+These five are read once, when the app is opened. A change takes effect the next time the app is opened,
 not at the next session. Bringing the app back to the front does not open it again: close it fully (swipe
 it away in the app switcher) and open it. The First run results name the size and rate the stream really
 ran at, and say so when the saved setting differs.

@@ -54,7 +54,7 @@ final class FirstRunModel {
             case .lock:
                 return "Press Start, lock the phone and put it in a pocket. Keep talking now and then. Unlock when you hear the two rising notes."
             case .brain:
-                return "Pair with the brain first. Press Start and wait a minute. The phone asks the brain how it is, before and while the camera runs."
+                return "Pair with the brain first. Press Start and wait a minute. If the phone asks to pair the camera link, press Pair. The phone asks the brain how it is, before and while the camera runs."
             case .smallPrint:
                 return "Look at small print at bench distance and press Start. A frame and a still are taken and shown here."
             case .battery:
@@ -385,6 +385,8 @@ final class FirstRunModel {
         if let firstAnswerAfter { with += "; the first answer came \(Self.short(firstAnswerAfter)) s after the check began" }
         with += "; network \(networks.isEmpty ? "unknown" : networks.joined(separator: ", then ")); the network changed \(watcher.changes) times."
         out.append(with)
+        // Which way the picture came: the setting the link was made with, and what became of a pairing.
+        out.append("Camera link: \(link.config.cameraLink.rawValue) set, \(await link.status.linkPairing.code).")
         return .done(out.joined(separator: " "))
     }
 

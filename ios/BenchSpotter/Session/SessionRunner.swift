@@ -517,7 +517,8 @@ final class SessionRunner {
     private func took(_ problem: GlassesProblem, in id: Int) async {
         guard let running = current, running.id == id else { return }
         switch problem {
-        case .tooHot, .batteryLow, .cameraFailed, .sessionFailed, .cameraNotAllowed, .microphoneNotAllowed, .speechUnavailable:
+        case .tooHot, .batteryLow, .cameraFailed, .sessionFailed, .cameraNotAllowed, .microphoneNotAllowed, .speechUnavailable,
+            .localNetworkNotAllowed:
             await errorTone(in: running)
         default:
             break

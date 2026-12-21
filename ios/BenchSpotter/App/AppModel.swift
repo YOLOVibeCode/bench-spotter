@@ -28,6 +28,9 @@ final class AppModel {
     private(set) var proposedPairing: PairingLink?
     /// What happened to a link that opened the app, when that has to be said where the owner is looking.
     private(set) var linkNotice: String?
+    /// The code of the camera-link pairing the owner has answered, so that the question is not asked again
+    /// while the answer is on its way to the link.
+    private var answeredPairingCode: String?
 
     /// What holds for this run of the app only, and is never saved.
     @MainActor
@@ -330,6 +333,21 @@ final class AppModel {
         }
     }
 
+    // MARK: The camera link (Wi-Fi Aware)
+
+    /// The code to show while the glasses ask to pair the camera link, until the owner has answered.
+    var linkPairingCode: String? {
+        guard case .waiting(let code) = glasses.linkPairing, code != answeredPairingCode else { return nil }
+        return code
+    }
+
+    /// "Pair" (`pair` true) or "Use the glasses' hotspot".
+    func answerLinkPairing(pair: Bool) {
+        guard let code = linkPairingCode else { return }
+        answeredPairingCode = code
+        Task { await link.answerLinkPairing(pair: pair) }
+    }
+
     // MARK: Setup (each of these opens the Meta AI app)
 
     func register() async {
@@ -457,6 +475,7 @@ final class AppModel {
                 "session=\(glasses.session.rawValue)",
                 "stream=\(glasses.stream.rawValue)",
                 "inputs=\(glasses.inputsActive)",
+                "link=\(glasses.linkPairing.code)",
                 "frames=\(facts.frames)",
                 "decoded=\(facts.decoded)",
                 "size=\(facts.width)x\(facts.height)",

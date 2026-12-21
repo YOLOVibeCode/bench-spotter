@@ -6,6 +6,11 @@
 	Hotspot Configuration and Access Wi-Fi Information: Meta's kit says the glasses' camera stream may run over
 	a Wi-Fi network that the glasses host and the phone joins.
 
+	Wi-Fi Aware (iOS 26.5 and later): from version 1.2.0 Meta's kit can carry the camera stream over a direct
+	Wi-Fi Aware link, so the phone stays on its own Wi-Fi network and can still reach the brain. The app only
+	subscribes to the kit's service, which Info.plist names under WiFiAwareServices. Without a pairing the kit
+	falls back to the network the glasses host, which is why the two entries above stay.
+
 	The Keychain group: the app's own, which is where the pairing with the brain is kept. It is the group an
 	app has by default, named here so that it stays the same whatever else is added. Whether Meta's kit needs
 	it to be named is not known; nothing has been tried on a phone.
@@ -16,6 +21,10 @@
 	<true/>
 	<key>com.apple.developer.networking.wifi-info</key>
 	<true/>
+	<key>com.apple.developer.wifi-aware</key>
+	<array>
+		<string>Subscribe</string>
+	</array>
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>

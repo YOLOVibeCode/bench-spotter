@@ -17,7 +17,7 @@ These need the owner's accounts, phone or glasses. Nothing in this repository ca
 | 1 | Update the glasses and the Meta AI app. Say which glasses they are (Ray-Ban Meta Gen 1 or Gen 2): the README asks for it, and some answers of the first run depend on it. | |
 | 2 | Turn on developer mode in the Meta AI app. | [The Meta AI app](#4-the-meta-ai-app) |
 | 3 | Turn on Developer Mode on the iPhone. | [The phone](#3-the-phone) |
-| 4 | Join a paid Apple developer team, or have one: the Hotspot Configuration capability needs it. Put the team and an app identifier of your own in `ios/Config/Secrets.xcconfig`, and switch that capability on for the identifier. | [Signing](#2-signing) |
+| 4 | Join a paid Apple developer team, or have one: the Hotspot Configuration and Wi-Fi Aware capabilities need it. Put the team and an app identifier of your own in `ios/Config/Secrets.xcconfig`, and switch those capabilities on for the identifier. | [Signing](#2-signing) |
 | 5 | Allow what the app asks for on the phone: Bluetooth, the local network, and, depending on the hearing set-up, the microphone and speech recognition. | [First start](#6-first-start-on-the-phone) |
 | 6 | Register the app with the Meta AI app, and allow the camera and the microphone there. | [The glasses](#7-the-glasses) |
 | 7 | Set up a private network between the phone and the Mac (a VPN app on both, such as Tailscale), unless the two will only ever meet on a Wi-Fi that nobody else uses. | [The brain](#8-pair-with-the-brain) |
@@ -54,12 +54,12 @@ A build for the simulator needs no team. A build for a phone does.
 2. Put in your team's ten-character identifier (`DEVELOPMENT_TEAM`) and an app identifier that belongs to
    you (`BENCH_SPOTTER_BUNDLE_ID`), such as `com.yourname.benchspotter`. Do not use the placeholder
    `com.example.benchspotter` on a phone.
-3. The app needs two capabilities for the glasses' camera stream: **Hotspot Configuration** and **Access
-   Wi-Fi Information**. They are in `ios/BenchSpotter/BenchSpotter.entitlements` already (that file is the
-   list of what the app asks Apple for beyond what every app gets). With "Automatically
-   manage signing" in Xcode they are switched on for your identifier when you first build for the phone. If
-   Xcode refuses, switch them on by hand for the identifier at developer.apple.com, under Certificates,
-   Identifiers & Profiles. They need a paid developer team.
+3. The app needs three capabilities for the glasses' camera stream: **Hotspot Configuration**, **Access
+   Wi-Fi Information** and, from Meta's kit 1.2.0, **Wi-Fi Aware** (subscribe only). They are in
+   `ios/BenchSpotter/BenchSpotter.entitlements` already (that file is the list of what the app asks Apple for
+   beyond what every app gets). With "Automatically manage signing" in Xcode they are switched on for your
+   identifier when you first build for the phone. If Xcode refuses, switch them on by hand for the identifier
+   at developer.apple.com, under Certificates, Identifiers & Profiles. They need a paid developer team.
 
    The file has a third entry: the app's own Keychain group, where the pairing with the brain is kept. It
    is the group an app has by default and needs no switch anywhere. Whether Meta's kit needs it to be
@@ -177,7 +177,9 @@ on a private network at all.
 
 While the glasses stream their camera, the phone may be on a Wi-Fi network that the glasses themselves
 host. The Mac is not on that network. A private network that also works over the mobile network is then the
-way to the brain. Whether your glasses do this is README question U2, and the First run screen checks it.
+way to the brain. From Meta's kit 1.2.0, on iOS 26.5 or later, the camera can come over Wi-Fi Aware instead,
+and the phone stays on your Wi-Fi: the first time, the app shows a code and asks "Pair the camera link?".
+Which of the two your glasses use is README question U2, and the First run screen checks it.
 
 Then:
 
