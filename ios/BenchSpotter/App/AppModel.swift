@@ -23,6 +23,9 @@ final class AppModel {
     private(set) var note: String?
     /// What the brain said when it was last checked.
     private(set) var brainCheck: String?
+    /// Whether the brain answered when it was last checked, with Claude Code signed in. Nil before a check, during
+    /// one, and when there is no pairing. Not kept: each run of the app checks again.
+    private(set) var brainReady: Bool?
     /// A pairing link that opened the app, waiting for the owner's yes. Nothing is saved before that. The
     /// token is in it and is never shown.
     private(set) var proposedPairing: PairingLink?
@@ -197,6 +200,7 @@ final class AppModel {
         try pairing.save(pairingLink)
         brainAddress = pairingLink.url.absoluteString
         brainCheck = nil
+        brainReady = nil
         proposedPairing = nil
         note = "Paired with the brain."
     }
@@ -205,6 +209,7 @@ final class AppModel {
         pairing.clear()
         brainAddress = nil
         brainCheck = nil
+        brainReady = nil
         proposedPairing = nil
         note = "The pairing was removed."
     }
@@ -213,9 +218,11 @@ final class AppModel {
     func checkBrain() async {
         guard let pairingLink = pairing.load() else {
             brainCheck = "Not paired with a brain yet."
+            brainReady = nil
             return
         }
         brainCheck = "Asking ..."
+        brainReady = nil
         let client = HTTPBrainClient(pairing: pairingLink, timeouts: settings.all.spotter.brainTimeouts)
         let began = ContinuousClock.now
         do {
@@ -230,9 +237,11 @@ final class AppModel {
                 parts.append(signedIn ? "Claude Code is signed in." : "Claude Code is NOT signed in on the Mac.")
             }
             brainCheck = parts.joined(separator: " ")
+            brainReady = health.signedIn != false
         } catch {
             let problem = BrainProblem.classify(error)
             brainCheck = "\(problem?.say ?? "The check was stopped.") (\(problem?.code ?? "cancelled"))"
+            brainReady = problem == nil ? nil : false
         }
     }
 
@@ -402,7 +411,7 @@ final class AppModel {
         /// | `--start` | Starts a session. With `--stand-in-brain` it uses the stand-in guide on the phone. |
         /// | `--ask <words>` | Once the session listens, types these words as a question. |
         /// | `--quiet` | Tones and voice at no volume, for this run only. |
-        /// | `--screen <name>` | Opens on `session`, `settings`, `glasses`, `first-run` or `simulated`. |
+        /// | `--screen <name>` | Opens on `session`, `settings`, `glasses`, `advanced`, `first-run` or `simulated`. |
         /// | `--mock-test-server` | Lets a script outside the app drive the simulated glasses. |
         /// | `--status-file` | Writes the glasses' state (no pictures, no words) to `tmp/bench-spotter-status.txt`. |
         private func beginDebugRun() async {

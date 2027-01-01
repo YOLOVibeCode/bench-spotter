@@ -352,7 +352,9 @@ final class ScreenTests: XCTestCase {
             UserDefaults.standard.removePersistentDomain(forName: suite)
         }
         XCTAssertGreaterThan(try colours(in: SessionView(model: model), named: "session"), 2, "the Session screen is empty")
-        XCTAssertGreaterThan(try colours(in: SettingsView(model: model), named: "settings"), 2, "the Settings screen is empty")
+        XCTAssertGreaterThan(try colours(in: SettingsView(model: model, path: .constant([])), named: "settings"), 2, "the Settings screen is empty")
+        XCTAssertGreaterThan(
+            try colours(in: NavigationStack { AdvancedSettingsView(model: model) }, named: "advanced"), 2, "the Advanced page is empty")
         XCTAssertGreaterThan(
             try colours(in: NavigationStack { GlassesSetupView(model: model) }, named: "glasses"), 2, "the Glasses page is empty")
         XCTAssertGreaterThan(try colours(in: FirstRunView(model: model), named: "first-run"), 2, "the First run screen is empty")

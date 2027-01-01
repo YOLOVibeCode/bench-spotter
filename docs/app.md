@@ -6,7 +6,7 @@ the wearer and when to choose which, the six tones, and every setting.
 The specification is the [README](../README.md). How to build and test: [`ios/README.md`](../ios/README.md).
 How to get it onto a phone: [setup.md](setup.md). What to do first with glasses: [first-run.md](first-run.md).
 
-**State (2026-11-28; Meta's kit 1.2.0 since 2026-12-20):** built. It runs in the iOS simulator against simulated glasses, and 149 tests pass
+**State (2026-11-28; Meta's kit 1.2.0 since 2026-12-20; version 0.2.0 with its icon since 2027-01-01):** built. It runs in the iOS simulator against simulated glasses, and 159 tests pass
 there; one more runs only when a fake brain is named, and passes then. On 2026-11-29 the app was installed and started on a real iPhone; nothing beyond that has been tried on a phone, and nothing on real glasses. Where this file says "not tried", it means that.
 
 ## Two layers
@@ -276,6 +276,17 @@ app removes a pairing left over from an earlier install: a deleted app does not 
 | Key word | Okay Spotter | The word that starts a question. |
 | Other spellings | ok spotter, hey spotter, spotter, ... | Other ways a recogniser may write the key word. |
 | Also take a word one letter away | on | "Okay Sputter" counts. |
+| Voice | the best one installed | |
+| Speed | the phone's normal speed | |
+
+### On the Advanced page of Settings
+
+How the wearer is heard, how the picture is taken, the windows of time, sound and network. The first run on
+glasses decides most of these, so they are one step further away than the everyday ones. "Back to the first
+guesses" at the bottom of this page sets every setting back, on both pages; the pairing stays.
+
+| Setting | First guess | What it is |
+|---|---|---|
 | Hearing set-up | glasses | See above. |
 | Restart the listening every | 50 s | For the glasses' own recogniser. |
 | iPhone recogniser | the first that starts | `speech`, `dictation` or the older one. |
@@ -287,8 +298,6 @@ app removes a pairing left over from an earlier install: a deleted app does not 
 | "Read that" takes a full photo | off | Off until the first run shows small print cannot be read without it. |
 | Longest side sent | 1280 pixels | |
 | Wait for the picture | 3 s | After that the question goes without one. |
-| Voice | the best one installed | |
-| Speed | the phone's normal speed | |
 | Follow-up, after an answer | 12 s | How long a question with no key word is taken. |
 | Reply, after the guide asked | 120 s | How long "yes", "no" or a reading is taken with no key word. |
 | Wait after the key word alone | 6 s | |
@@ -331,17 +340,36 @@ The rest are in the saved settings and have no row on a screen yet: the other wa
 The app is used with the phone in a pocket. The screens are for setup and for finding faults. They are
 plain, and the type is never smaller than "extra large".
 
-- **Session.** What the guide is doing, in one large word. Start and Stop. Why it is waiting, when it is.
-  The walkthrough and its step, the last question as the recogniser wrote it, the last answer. A field to
-  type words in place of speaking them: "Ask" puts the key word in front, "Say as it is" sends the words
-  alone, as for "next" or "yes". Below that, the details: which recogniser took the job, what became of the
-  last picture, how long the answer took to begin, where the sound goes (in words: "a Bluetooth device, full
-  quality", "the phone's own speaker"), the steps of the last start.
-- **Settings.** The pairing: paste the link, or type the address and token by hand. A link typed or pasted
-  into the field is shown as dots, because the token is in it. Under "Paired with" the screen says when the
-  address is not on a private network, and when the link to it is not encrypted. "Check the brain" asks
-  the brain how it is. Then every setting in the table above, the Glasses page, and two try-outs: "Try the
-  voice" and "Play the six tones".
+The icon is a pair of glasses and a spark, white on the app's colour, a deep teal; it has a dark and a tinted
+version for the Home Screen. Buttons, links and switches take that colour (white on it reads at 5 to 1). The
+launch screen is the mark on the same grey as the screens' lists, so it turns into the first screen without a
+flash. All of it is drawn by `ios/scripts/make-icon.swift` into `ios/BenchSpotter/Assets.xcassets`; change the
+script and run it again, never the pictures by hand.
+
+- **Session.** What the guide is doing, in one large word with a sign in its colour (an ear in green while it
+  listens, the app's colour while it takes down a question, asks the brain or speaks, orange when paused,
+  red when the connection is lost), and one line about the glasses: ready, folded or out of reach, and the
+  battery. Start and Stop. Why it is waiting, when it is.
+  While no session runs and something is still to set up, a card "Before the first session" lists the four
+  things a session needs: the brain paired and answering, the glasses registered, the camera and the
+  microphone allowed. Each line is done, still to do, or not known yet (what the glasses allow is known only
+  while they are in reach). A line that is not done opens the place where it is done: the Brain part of
+  Settings, or the Glasses page. The card goes when nothing is left to do; lines that are only not known yet
+  do not keep it up. A pairing from an earlier run is asked once, when the screen first shows, whether the
+  brain answers: only "how are you" (`GET /health`) is sent.
+  During a session: the walkthrough and its step, the last question as the recogniser wrote it, the last
+  answer. Folded away below: a field to type words in place of speaking them ("Ask" puts the key word in
+  front, "Say as it is" sends the words alone, as for "next" or "yes"), and the details for finding faults:
+  which recogniser took the job, what became of the last picture, how long the answer took to begin, where
+  the sound goes (in words: "a Bluetooth device, full quality", "the phone's own speaker"), the steps of the
+  last start.
+- **Settings.** The pairing: press Paste. Under "Other ways to pair", a field for a pasted link (shown as
+  dots, because the token is in it) and the address and token typed by hand. Pairing asks the brain at once
+  whether it answers, and the line under "Paired with" says so: "Answers", "Did not answer" or "Not checked
+  yet". It also says when the address is not on a private network, and when the link to it is not encrypted.
+  "Check the brain" asks again and gives the whole answer. Then the Glasses page, the key word, the voice with
+  its two try-outs ("Try the voice" and "Play the six tones"), the Advanced page, and About: the app's
+  version and build.
 - **First run.** One check for each open question. See [first-run.md](first-run.md).
 - **Simulated glasses** (debug builds). A button for everything the wearer can do: say something, double
   tap, tap, tap and hold, the capture button, fold, take off, switch off, heat, battery, "Hey Meta, start".

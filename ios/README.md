@@ -3,8 +3,8 @@
 The specification is the [README](../README.md) at the top of the repository. This file says what is in
 `ios/`, how to build and test it, and how to build on it.
 
-**State (2026-11-28, kit 1.2.0 since 2026-12-20):** built: the glasses layer, the voice layer, the session runner and the four screens.
-Inside the app on a simulator, against simulated glasses, there are 150 tests: 149 pass, and one more is
+**State (2026-11-28, kit 1.2.0 since 2026-12-20, version 0.2.0 since 2027-01-01):** built: the glasses layer, the voice layer, the session runner and the four screens, with the app's icon, colour and launch screen.
+Inside the app on a simulator, against simulated glasses, there are 160 tests: 159 pass, and one more is
 skipped unless a fake brain is named (it passes then). SpotterCore has 239 tests on the Mac, two of which
 run only when a fake brain is named. The app has been installed and started on a real iPhone (2026-11-29); nothing else has been tried on a phone, and nothing on real glasses. How the app is put together, its settings and its tones: [`docs/app.md`](../docs/app.md).
 
@@ -19,11 +19,12 @@ BenchSpotter/
   Glasses/               everything that touches Meta's kit
   Voice/                 the phone's sound, the six tones, the voice, the iPhone's speech recognition, the network watch
   Session/               the session runner, its plan, the gate for everything that makes a session wait
-  Screens/               Session, Settings (with the Glasses page), First run, Simulated glasses
+  Screens/               Session (with the setup card), Settings (with the Glasses and Advanced pages), First run, Simulated glasses
+  Assets.xcassets        the icon, the app's colour, the launch screen's colour and mark, drawn by scripts/make-icon.swift
   Info.plist             what the phone and the kit read: links, permissions, background modes
 BenchSpotterTests/       tests that run inside the app on a simulator
 Fixtures/                three test pictures for the simulated glasses, made by scripts/make-fixtures.swift
-scripts/                 test.sh, core-test.sh, hear-on-mac.sh, make-fixtures.swift
+scripts/                 test.sh, core-test.sh, hear-on-mac.sh, make-fixtures.swift, make-icon.swift
 ```
 
 Meta's kit is not in this repository. `project.yml` names it by address and exact version (1.2.0), and Xcode
@@ -94,6 +95,7 @@ To open the project in Xcode: `cd ios && xcodegen generate && open BenchSpotter.
 | `VoiceTests` | The six tones can be told apart and have no clicks; the audio engine starts, plays them and stops; the voice speaks, stops at once and never leaves a waiter hanging; sound is brought to the recogniser's format; the first recogniser that starts does the listening, and a stop during a start is not lost; the older recogniser's request keeps the sound on the phone; the sound route in words; the network watch; the stand-in guide. |
 | `CameraLinkTests` | The Wi-Fi Aware pairing of the camera link: the rules on their own, then the link and the screen with requests made up by the test (the simulated glasses never ask). The hotspot setting and a phone that is put away turn a request down at once; "Pair" confirms and "Use the glasses' hotspot" declines; nobody answering ends as timed out; a stream that is starting waits while the code is on the screen; the code is never in a short word; the setting is kept. Kit 1.2.0 on simulated glasses: glasses that are not worn refuse a session with their own words, and a link that drops three frames in ten still gives a fresh picture. |
 | `SettingsTests` | The settings are kept between runs of the app and settings from an older build still load; an address and token typed by hand go into the Keychain only; "Check the brain". |
+| `SetupStepTests`, `PackagingTests` | The card on the Session screen: a phone never set up has all four steps to do, in order; everything done hides it; what is only not known yet (glasses out of reach, a pairing not checked) does not keep it up; a brain that did not answer, and a registration that was started, are still to do; each line goes where it is done. The built app has its icon, its colour, its launch colour and mark; white text reads on the app's colour; the version line; whether the brain answered, against a small server on the phone that answers as the brain does, signed in and not. |
 | `FirstRunTests`, `ScreenTests` | Every check of the First run screen runs to its end against simulated glasses and writes a result with no words, pictures or addresses in it; a result names the stream's size and rate as they are in use; a check that needs hearing says why when no recogniser started; every screen draws, and is covered while the app is not in front. |
 | `BrainCrossTests` | The app and the brain together, over real HTTP against the repository's fake brain. Skipped unless a brain is named (below), and skipped when the brain that is named is not the fake one. |
 
@@ -157,12 +159,12 @@ Debug builds understand these launch arguments:
 | `--start` | Starts a session. With `--stand-in-brain` it talks to the stand-in guide on the phone, which needs no brain; without, to the brain the app is paired with. |
 | `--ask <words>` | Once the session listens, types these words as a question. |
 | `--quiet` | Tones and voice at no volume, for this run only. The simulator plays through the Mac's speakers. |
-| `--screen <name>` | Opens on `session`, `settings`, `glasses`, `first-run` or `simulated`. |
+| `--screen <name>` | Opens on `session`, `settings`, `glasses`, `advanced`, `first-run` or `simulated`. |
 | `--status-file` | Writes the state of the glasses and the session (no picture, no words) to `tmp/bench-spotter-status.txt` in the app's own folder, so a script can check a run. |
 | `--mock-test-server` | Starts the kit's local web server, through which a script outside the app can drive the simulated glasses: a tap, a fold, a sentence. Its port is in `tmp/mwdat_test_server_port.txt`. |
 
 In the app itself, the Simulated glasses screen has a button for everything the wearer can do, and the
-Session screen has a field to type words in place of speaking them.
+Session screen has a field to type words in place of speaking them (fold out "Type in place of speaking").
 
 On a real phone, a debug build can feed the simulated glasses from the phone's own camera (Simulated glasses
 screen, "This phone's back camera") and from its own microphone ("Hear through this phone's microphone").

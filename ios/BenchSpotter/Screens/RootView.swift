@@ -12,6 +12,8 @@ struct RootView: View {
 
     let model: AppModel
     @State private var tab: Tab
+    /// The pages open on the Settings screen. Kept here, so the Session screen's setup card can open one.
+    @State private var settingsPath: [SettingsView.Page]
     @Environment(\.scenePhase) private var scenePhase
 
     /// True when the screens must not show what a session said: the app is not in front. The phone takes a
@@ -24,19 +26,37 @@ struct RootView: View {
     init(model: AppModel) {
         self.model = model
         var first = Tab.session
+        var pages: [SettingsView.Page] = []
         #if DEBUG
-            // A debug run can open on any screen: `--screen first-run`. "glasses" is a page of Settings.
-            if let name = AppModel.screenArgument { first = name == "glasses" ? .settings : (Tab(rawValue: name) ?? .session) }
+            // A debug run can open on any screen: `--screen first-run`. "glasses" and "advanced" are pages of
+            // Settings.
+            if let name = AppModel.screenArgument {
+                switch name {
+                case "glasses": (first, pages) = (.settings, [.glasses])
+                case "advanced": (first, pages) = (.settings, [.advanced])
+                default: first = Tab(rawValue: name) ?? .session
+                }
+            }
         #endif
         _tab = State(initialValue: first)
+        _settingsPath = State(initialValue: pages)
+    }
+
+    /// Goes to where a setup step is done.
+    private func open(_ place: SetupStep.Place) {
+        tab = .settings
+        switch place {
+        case .brain: settingsPath = []
+        case .glassesPage: settingsPath = [.glasses]
+        }
     }
 
     var body: some View {
         TabView(selection: $tab) {
-            SessionView(model: model)
+            SessionView(model: model, open: open)
                 .tabItem { Label("Session", systemImage: "waveform") }
                 .tag(Tab.session)
-            SettingsView(model: model)
+            SettingsView(model: model, path: $settingsPath)
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(Tab.settings)
             FirstRunView(model: model)
@@ -58,7 +78,10 @@ struct RootView: View {
             "Pair with this brain?",
             isPresented: Binding(get: { model.proposedPairing != nil }, set: { if !$0 { model.declineProposedPairing() } })
         ) {
-            Button("Pair") { model.acceptProposedPairing() }
+            Button("Pair") {
+                model.acceptProposedPairing()
+                if model.brainAddress != nil { Task { await model.checkBrain() } }
+            }
             Button("Do not pair", role: .cancel) { model.declineProposedPairing() }
         } message: {
             Text(model.proposedPairingQuestion ?? "")

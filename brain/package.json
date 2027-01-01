@@ -12,6 +12,7 @@
     "fake": "node src/main.ts --fake",
     "test": "node --test \"test/*.test.ts\"",
     "pair": "node src/pair.ts",
+    "service": "node src/service.ts",
     "ask": "node bin/spotter",
     "check:live": "node test/live/check-live.ts"
   }

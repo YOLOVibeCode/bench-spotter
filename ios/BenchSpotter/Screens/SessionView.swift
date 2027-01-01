@@ -1,13 +1,18 @@
 import SpotterCore
 import SwiftUI
 
-/// The Session screen: what the guide is doing, the last question and answer, the walkthrough and its step,
-/// Start and Stop, and a field to type a question for trying things with no speech.
+/// The Session screen: what the guide is doing, Start and Stop, what is still to set up, the walkthrough and its
+/// step, the last question and answer. Folded away below: a field to type a question for trying things with no
+/// speech, and the details for finding faults.
 ///
 /// Nothing on it is kept. What it shows comes from the session's memory and is gone when the session ends.
 struct SessionView: View {
     let model: AppModel
+    /// Opens the place where a setup step is done.
+    var open: (SetupStep.Place) -> Void = { _ in }
     @State private var typed = ""
+    @State private var typingShown = false
+    @State private var detailsShown = false
 
     private var runner: SessionRunner { model.runner }
 
@@ -15,6 +20,7 @@ struct SessionView: View {
         NavigationStack {
             List {
                 state
+                if runner.phase == .off, SetupStep.cardShows(steps) { setupCard }
                 if let now = runner.snapshot, runner.isRunning {
                     walkthrough(now)
                     lastTurn(now)
@@ -24,6 +30,14 @@ struct SessionView: View {
             }
             .navigationTitle("Session")
         }
+        // A pairing from an earlier run is asked, once, whether the brain answers. Only "how are you" is sent.
+        .task {
+            if model.brainAddress != nil, model.brainReady == nil, runner.phase == .off { await model.checkBrain() }
+        }
+    }
+
+    private var steps: [SetupStep] {
+        SetupStep.steps(brainAddress: model.brainAddress, brainReady: model.brainReady, glasses: model.glasses)
     }
 
     // MARK: The state, Start and Stop
@@ -37,10 +51,34 @@ struct SessionView: View {
         }
     }
 
+    /// A sign and a colour for what the guide is doing, so the state can be read from across the bench.
+    private var look: (symbol: String, colour: Color) {
+        switch runner.phase {
+        case .off: return ("power", .secondary)
+        case .starting, .stopping: return ("hourglass", .secondary)
+        case .running:
+            switch runner.snapshot?.state ?? .starting {
+            case .off, .ended: return ("power", .secondary)
+            case .starting: return ("hourglass", .secondary)
+            case .idle: return ("ear", .green)
+            case .hearing: return ("waveform", .accentColor)
+            case .working: return ("ellipsis.bubble", .accentColor)
+            case .speaking: return ("speaker.wave.2.fill", .accentColor)
+            case .paused: return ("pause.circle.fill", .orange)
+            case .connectionLost: return ("wifi.exclamationmark", .red)
+            }
+        }
+    }
+
     private var state: some View {
         Section {
             VStack(alignment: .leading, spacing: 8) {
-                Text(headline).font(.largeTitle.bold())
+                HStack(spacing: 12) {
+                    Image(systemName: look.symbol).foregroundStyle(look.colour).accessibilityHidden(true)
+                    Text(headline)
+                }
+                .font(.largeTitle.bold())
+                Text(glassesSummary).font(.callout).foregroundStyle(.secondary)
                 ForEach(runner.waiting, id: \.self) { reason in
                     Text("Waiting: \(reason.words).").foregroundStyle(.orange)
                 }
@@ -71,9 +109,6 @@ struct SessionView: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .listRowSeparator(.hidden)
-                if model.brainAddress == nil {
-                    Text("Not paired with a brain yet. Paste the pairing link under Settings.").foregroundStyle(.secondary)
-                }
             case .starting, .running:
                 Button(role: .destructive) {
                     Task { await runner.stop() }
@@ -85,6 +120,60 @@ struct SessionView: View {
             case .stopping:
                 ProgressView()
             }
+        }
+    }
+
+    // MARK: What is still to set up
+
+    private var setupCard: some View {
+        Section {
+            ForEach(steps) { step in
+                if step.state == .done {
+                    stepRow(step)
+                } else {
+                    Button {
+                        open(step.place)
+                    } label: {
+                        HStack {
+                            stepRow(step)
+                            Spacer(minLength: 8)
+                            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        } header: {
+            Text("Before the first session")
+        } footer: {
+            Text("Press a line to go where it is done. This goes away when everything is set up.")
+        }
+    }
+
+    private func stepRow(_ step: SetupStep) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: symbol(step.state)).foregroundStyle(colour(step.state)).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(step.title)
+                Text(step.words).font(.callout).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func symbol(_ state: SetupStep.State) -> String {
+        switch state {
+        case .done: return "checkmark.circle.fill"
+        case .toDo: return "exclamationmark.circle.fill"
+        case .unknown: return "questionmark.circle"
+        }
+    }
+
+    private func colour(_ state: SetupStep.State) -> Color {
+        switch state {
+        case .done: return .green
+        case .toDo: return .orange
+        case .unknown: return .secondary
         }
     }
 
@@ -128,20 +217,20 @@ struct SessionView: View {
 
     private var typing: some View {
         Section {
-            TextField("what is this connector for", text: $typed, axis: .vertical)
-                .textInputAutocapitalization(.never)
-                .disabled(!runner.isRunning)
-            HStack {
-                Button("Ask") { send(withKeyWord: true) }
-                    .buttonStyle(.borderedProminent)
-                Button("Say as it is") { send(withKeyWord: false) }
-                    .buttonStyle(.bordered)
+            DisclosureGroup("Type in place of speaking", isExpanded: $typingShown) {
+                TextField("what is this connector for", text: $typed, axis: .vertical)
+                    .textInputAutocapitalization(.never)
+                    .disabled(!runner.isRunning)
+                HStack {
+                    Button("Ask") { send(withKeyWord: true) }
+                        .buttonStyle(.borderedProminent)
+                    Button("Say as it is") { send(withKeyWord: false) }
+                        .buttonStyle(.bordered)
+                }
+                .disabled(!runner.isRunning || typed.trimmingCharacters(in: .whitespaces).isEmpty)
+                Text("For trying the app with no speech. \"Ask\" puts the key word in front. \"Say as it is\" sends the words alone, as for \"next\" or \"yes\".")
+                    .font(.footnote).foregroundStyle(.secondary)
             }
-            .disabled(!runner.isRunning || typed.trimmingCharacters(in: .whitespaces).isEmpty)
-        } header: {
-            Text("Type in place of speaking")
-        } footer: {
-            Text("For trying the app with no speech. \"Ask\" puts the key word in front. \"Say as it is\" sends the words alone, as for \"next\" or \"yes\".")
         }
     }
 
@@ -154,7 +243,14 @@ struct SessionView: View {
     // MARK: Details, for finding faults
 
     private var details: some View {
-        Section("Details") {
+        Section {
+            DisclosureGroup("Details, for finding faults", isExpanded: $detailsShown) { detailRows }
+        }
+    }
+
+    @ViewBuilder
+    private var detailRows: some View {
+        Group {
             let settings = model.settings.all
             FactRow("Hearing set-up", settings.spotter.hearing.rawValue)
             if runner.isRunning {
@@ -195,6 +291,18 @@ struct SessionView: View {
         case .attached(let bytes): return "sent, \(max(1, bytes / 1024)) KB"
         case .missing(let why): return "missing: \(why)"
         }
+    }
+
+    /// One line about the glasses, under the state.
+    private var glassesSummary: String {
+        let status = model.glasses
+        guard let glasses = status.glasses else {
+            return status.registration == .registered ? "Glasses: none in reach" : "Glasses: not registered yet"
+        }
+        var parts = [glasses.folded == true ? "Glasses folded" : glasses.ready ? "Glasses ready" : glasses.connected ? "Glasses connected" : "Glasses not in reach"]
+        if let battery = glasses.battery { parts.append("battery \(battery) %") }
+        if glasses.heat == .hot || glasses.heat == .tooHot { parts.append("hot") }
+        return parts.joined(separator: " · ")
     }
 
     private var glassesLine: String {
