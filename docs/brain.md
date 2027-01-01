@@ -6,7 +6,7 @@ The desk client talks to the same service from a terminal, so the brain can be t
 
 Both live in `brain/`. They need Node 26 and nothing else: no packages are installed.
 
-**State (2026-11-28):** built; 429 tests pass without Claude. The manual check against the real Claude Code
+**State (2026-11-28; login service 2027-01-01):** built; 446 tests pass without Claude. The manual check against the real Claude Code
 passed R11 to R15 on the rules as they are now twice in a row on the fast setting and once on the careful one, and its
 three extra parts passed once; the runs are written down in [The manual check](#the-manual-check-with-the-real-claude-code). The
 owner's own notes were tried through the desk client the same evening (three requests to be guided, with side
@@ -71,6 +71,32 @@ it also prints that the link is not encrypted.
 | `npm run fake -- --port <number> --token <test token>` | The fake brain for tests. It reads no file and writes none. |
 
 Stop it with Ctrl-C. Every session is ended and every Claude Code process with it.
+
+### As a login service
+
+For everyday use, let the Mac keep the brain running:
+
+```
+cd brain
+npm run service -- install
+```
+
+| Command | What it does |
+|---|---|
+| `npm run service -- install` | Makes the brain a login service of this Mac: it starts when you log in, and again when it stops with an error (after at most half a minute). It checks the settings the way `npm start` does, refuses while something else holds the port (stop a brain started by hand first), and ends by asking the brain how it is. Run it again after changing the settings. |
+| `npm run service -- status` | Whether the service runs, its process number, and whether the brain answers and Claude Code is signed in. |
+| `npm run service -- remove` | Stops the service and removes it. `npm start` works as before. |
+| `npm run service -- install -- --config <file>` | The same with another settings file. |
+
+The service is a launchd agent, `~/Library/LaunchAgents/local.bench-spotter.brain.plist`. It names Node, the entry
+file, the settings file, the log and the folders where Node and Claude Code are found. It holds no token and no key,
+and launchd passes on nothing from a terminal, so an `ANTHROPIC_API_KEY` set in a shell cannot reach it. Its output
+goes to `brain.log` beside the settings file: the address it listens on and one line per session start, end or
+failure, never a word of a session. macOS may show a note that a background item was added; it is listed under
+System Settings, General, Login Items & Extensions.
+
+A sleeping Mac does not answer. Keep it awake while you work at the bench (System Settings, Energy, or
+`caffeinate -i` in a terminal).
 
 ## The token and pairing
 
@@ -433,7 +459,7 @@ cd brain
 npm test
 ```
 
-429 tests, about 37 seconds, no Claude and no plan. They use a temporary folder for settings, token and notes,
+446 tests, about 37 seconds, no Claude and no plan. They use a temporary folder for settings, token and notes,
 and never the owner's real ones.
 
 | File | What it covers |
@@ -444,6 +470,7 @@ and never the owner's real ones.
 | `test/fake-brain.test.ts` | The fake brain's answers, its switches and its whole walkthrough. |
 | `test/desk-client.test.ts` | What a typed line means; the event-stream reader; a typed path; `spotter --once` and the typing mode run as programs, with lines piped in and with a stand-in for the Mac's speech. |
 | `test/main.test.ts` | `npm start` and `npm run fake` run as programs: the token file, the refusal next to an API key, the sentences for a missing settings file and a port in use; that stopping ends Claude Code; that a session with pictures leaves no file in the brain's temporary folder, the home folder or the notes. |
+| `test/service.test.ts` | The login service: its file (Node on the entry file with the settings named, started at login and again after an error, output to the log, no variable but the search path, read by `plutil`), what is read from launchd (state, process number, exit code, never the arguments), and install, status and remove against a stand-in launchd: an agent already there is stopped first, a port that stays busy is refused with nothing written, no token and bad settings are refused, the token and an API key from the shell never reach the file or the screen. |
 | `test/settings.test.ts`, `test/token.test.ts`, `test/guide.test.ts`, `test/picture.test.ts` | Settings and their refusals; the token and pairing; the rules and the command table; the generated test picture. |
 | `test/check-live.test.ts` | The manual check itself, run against the stand-in with answer sheets: one that follows the rules, and wrong ones, among them the answers the real model gave when it failed. |
 
@@ -612,12 +639,13 @@ runs while the rules and the check were changed (90 model turns).
 
 ```
 brain/
-  package.json            scripts: start, fake, test, pair, ask, check:live. No dependencies.
+  package.json            scripts: start, fake, test, pair, service, ask, check:live. No dependencies.
   settings.example.json   made-up settings to copy
   prompt/guide.md         the rules for the guide, with the command table
   bin/spotter             the desk client
   src/main.ts             npm start
   src/pair.ts             npm run pair
+  src/service.ts          npm run service: the brain as a login service of the Mac
   src/server.ts           the four calls, the event stream, sessions, limits
   src/protocol.ts         the words of the contract, the limits, the sentences
   src/settings.ts         reading and checking the settings

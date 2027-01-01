@@ -259,7 +259,7 @@ final class FirstRunModel {
         }
         guard runner.recogniser == nil, !runner.recogniserRefusals.isEmpty else { return nil }
         return "No recogniser started, so the session hears nothing: \(runner.recogniserRefusals.joined(separator: "; ")). "
-            + "Choose another hearing set-up on the Settings screen, press \"Stop the session\" and run this check again."
+            + "Choose another hearing set-up under Settings, Advanced, press \"Stop the session\" and run this check again."
     }
 
     private func endState() async -> String {

@@ -25,10 +25,11 @@ Center first. U11 is the first long session.
 ## Before you start
 
 - [setup.md](setup.md) is done: the app is on the phone, registered with the Meta AI app, the camera and the
-  microphone are allowed, and "Check the brain" on the Settings screen gets an answer.
+  microphone are allowed, and the Settings screen says the brain "Answers". The Session screen shows no card
+  "Before the first session" then, or only lines that are not known yet.
 - The glasses are charged and on your head. The phone is charged.
 - Something with small print is on the bench: a label, a chip.
-- On the Settings screen the hearing set-up is `glasses` and the picture way is `frame`. These are the
+- Under Settings, Advanced, the hearing set-up is `glasses` and the picture way is `frame`. These are the
   defaults.
 - On the Settings screen, press "Play the six tones" once, to learn them.
 
@@ -107,7 +108,7 @@ a longer gap between two looks is a "stop of the clock", and means that the phon
 - Frames and text kept arriving, and the clock never stopped for more than a second or two: this set-up
   lives in a pocket.
 - The clock stopped for many seconds: the phone put the app to sleep. Switch on "Keep the app awake with
-  silence" on the Settings screen, stop the session, and run the check again.
+  silence" under Settings, Advanced, stop the session, and run the check again.
 - Frames arrived and no text did: the listening did not survive the lock. Try the next hearing set-up.
 
 ### 4. Small print (U3)
@@ -122,7 +123,7 @@ to "how large is the still"), and as it is sent after the phone made it smaller.
 
 - You can read the print in the frame: keep the picture way `frame`.
 - Only in the still: set the picture way to `still`.
-- In neither: switch on "Read that takes a full photo" on the Settings screen and run the check again. It
+- In neither: switch on "Read that takes a full photo" under Settings, Advanced, and run the check again. It
   then takes the full photo too. Expect the camera stream to stop for a few seconds each time.
 
 ### 5. How the recogniser writes (U5)
@@ -139,7 +140,7 @@ took to come after the last word.
   the Settings screen.
 - It is written a different way every time: try another key word, or the next hearing set-up.
 - Part names come out wrong and the hearing set-up is `stream` or `headset`: add them under "Words worth
-  expecting", and try the `dictation` recogniser, which uses them.
+  expecting" (Settings, Advanced, Hearing), and try the `dictation` recogniser, which uses them.
 
 ### 6. Own voice (U6)
 
@@ -168,7 +169,7 @@ Read in the result which of them arrived.
 Steps 3, 5 and 6 depend on the hearing set-up. For each other set-up you want to compare:
 
 1. "Stop the session" at the top of the First run screen.
-2. Settings: choose `stream`, or `headset`. For those two, press "Prepare the iPhone's speech recognition"
+2. Settings, Advanced, Hearing: choose `stream`, or `headset`. For those two, press "Prepare the iPhone's speech recognition"
    once, on Wi-Fi.
 3. Do steps 3, 5 and 6 again.
 

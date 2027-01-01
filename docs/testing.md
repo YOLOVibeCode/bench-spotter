@@ -20,7 +20,7 @@ Before a push, run the first three and `gitleaks dir . --redact`.
 
 ## The brain: `npm test`
 
-429 tests. They start the real service on a port of this Mac, with a temporary folder for settings, token and
+446 tests. They start the real service on a port of this Mac, with a temporary folder for settings, token and
 notes, and never touch `~/.config/bench-spotter/` or the owner's notes. Brain A is tested against a stand-in for
 Claude Code (`brain/test/support/stand-in-claude.mjs`) that speaks the same JSON lines with made-up words, so no
 test uses the plan. What they cover, file by file: [`docs/brain.md`](brain.md#tests).
@@ -36,10 +36,10 @@ Anything after the script's name goes to `swift test`, for example `--filter Int
 
 ## The app on simulated glasses: `ios/scripts/test.sh`
 
-150 tests that run inside the app on a simulator, against Meta's Mock Device Kit (149 by themselves, and one
+160 tests that run inside the app on a simulator, against Meta's Mock Device Kit (159 by themselves, and one
 more with a fake brain named, below): start, pause, fold, glasses out
 of reach and back, pictures, speech as text, taps, the session runner with a whole walkthrough, the settings,
-the pairing link, the pairing of the camera link over Wi-Fi Aware, the First run checks and every screen. The script makes its own simulator
+the pairing link, the pairing of the camera link over Wi-Fi Aware, the First run checks, the setup card, the icon and colours, and every screen. The script makes its own simulator
 (`BenchSpotter-Test`) and uses no other. What each test file checks, and the rules for writing more:
 [`ios/README.md`](../ios/README.md#what-the-tests-cover).
 

@@ -1,31 +1,22 @@
 import SpotterCore
 import SwiftUI
 
-/// The Settings screen: the pairing with the brain, the key word, how the wearer is heard, how the picture
-/// is taken, the voice, and the lengths of the windows.
+/// The Settings screen: the pairing with the brain, the glasses, the key word and the voice, with the rest under
+/// Advanced: how the wearer is heard, how the picture is taken, the lengths of the windows, sound and network.
 ///
 /// Every setting is a first guess that the first run on glasses may change. A change takes effect at the
 /// next session. The brain's address and token are not settings: they are kept in the Keychain.
 struct SettingsView: View {
     let model: AppModel
-    @State private var path: [Page]
+    /// The pages open on top of the screen. Kept by the tabs, so the Session screen can open a page.
+    @Binding var path: [Page]
     @State private var link = ""
     @State private var address = ""
     @State private var token = ""
     @State private var pairingNote: String?
-    @State private var confirmReset = false
 
     enum Page: Hashable {
-        case glasses
-    }
-
-    init(model: AppModel) {
-        self.model = model
-        var first: [Page] = []
-        #if DEBUG
-            if AppModel.screenArgument == "glasses" { first = [.glasses] }
-        #endif
-        _path = State(initialValue: first)
+        case glasses, advanced
     }
 
     var body: some View {
@@ -41,21 +32,20 @@ struct SettingsView: View {
                     Text("Registering with the Meta AI app, allowing the camera and the microphone, and the camera stream.")
                 }
                 keyWord(store)
-                hearing(store)
-                picture(store)
                 voice(store)
-                windows(store)
-                sound(store)
                 Section {
-                    Button("Back to the first guesses", role: .destructive) { confirmReset = true }
+                    NavigationLink("Advanced", value: Page.advanced)
                 } footer: {
-                    Text("Sets every setting on this screen back. The pairing with the brain stays.")
+                    Text("How you are heard, how the picture is taken, the windows of time, sound and network, and setting everything back.")
                 }
+                about
             }
             .navigationTitle("Settings")
-            .navigationDestination(for: Page.self) { _ in GlassesSetupView(model: model) }
-            .confirmationDialog("Set every setting back to its first guess?", isPresented: $confirmReset, titleVisibility: .visible) {
-                Button("Set them back", role: .destructive) { model.settings.reset() }
+            .navigationDestination(for: Page.self) { page in
+                switch page {
+                case .glasses: GlassesSetupView(model: model)
+                case .advanced: AdvancedSettingsView(model: model)
+                }
             }
         }
     }
@@ -71,6 +61,7 @@ struct SettingsView: View {
     private var brain: some View {
         Section {
             FactRow("Paired with", model.brainAddress ?? "nothing yet")
+            if model.brainAddress != nil { brainState }
             ForEach(model.brainAddressWarnings, id: \.self) { warning in
                 Text(warning).font(.callout).foregroundStyle(.orange)
             }
@@ -78,17 +69,17 @@ struct SettingsView: View {
                 let text = strings.first ?? ""
                 Task { @MainActor in pair { try model.pair(with: text) } }
             }
-            // The link has the token in it, so what is typed or pasted here is shown as dots.
-            SecureField("Or paste the pairing link here", text: $link)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            Button("Pair with this link") {
-                pair { try model.pair(with: link) }
-                link = ""
-            }
-            .disabled(link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            DisclosureGroup("By hand") {
-                TextField("http://address:8791", text: $address)
+            DisclosureGroup("Other ways to pair") {
+                // The link has the token in it, so what is typed or pasted here is shown as dots.
+                SecureField("Paste the pairing link here", text: $link)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                Button("Pair with this link") {
+                    pair { try model.pair(with: link) }
+                    link = ""
+                }
+                .disabled(link.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                TextField("By hand: http://address:8791", text: $address)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)
@@ -112,17 +103,52 @@ struct SettingsView: View {
         } header: {
             Text("Brain")
         } footer: {
-            Text("On the Mac, \"npm run pair\" in the brain folder puts the pairing link on the clipboard. Paste it here. The address and the token are kept in the phone's Keychain, and the token is never shown.")
+            Text("On the Mac, \"npm run pair\" in the brain folder puts the pairing link on the clipboard. Press Paste. The address and the token are kept in the phone's Keychain, and the token is never shown. Pairing asks the brain once whether it answers.")
+        }
+    }
+
+    /// Whether the brain answered when it was last asked.
+    @ViewBuilder
+    private var brainState: some View {
+        switch model.brainReady {
+        case true?:
+            Label("Answers", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+        case false?:
+            Label("Did not answer", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+        case nil:
+            Label(model.brainCheck == "Asking ..." ? "Asking ..." : "Not checked yet", systemImage: "questionmark.circle")
+                .foregroundStyle(.secondary)
         }
     }
 
     private func pair(_ work: () throws -> Void) {
         do {
             try work()
-            pairingNote = "Paired. Press \"Check the brain\" to try it."
+            pairingNote = "Paired."
+            // Asked at once, so the owner sees whether the brain answers without another press.
+            Task { await model.checkBrain() }
         } catch {
             pairingNote = AppModel.explain(error)
         }
+    }
+
+    // MARK: About
+
+    private var about: some View {
+        Section {
+            FactRow("Version", Self.versionLine(Bundle.main.infoDictionary ?? [:]))
+        } header: {
+            Text("About")
+        } footer: {
+            Text("Bench Spotter is not affiliated with Meta, Ray-Ban or Anthropic.")
+        }
+    }
+
+    /// "0.2.0 (build 2)", from the app's Info.plist.
+    static func versionLine(_ info: [String: Any]) -> String {
+        let version = info["CFBundleShortVersionString"] as? String ?? "unknown"
+        guard let build = info["CFBundleVersion"] as? String else { return version }
+        return "\(version) (build \(build))"
     }
 
     // MARK: The key word
@@ -141,6 +167,56 @@ struct SettingsView: View {
             Text("Key word")
         } footer: {
             Text("The word that starts a question. The spellings are other ways a recogniser may write it, with commas between them. The First run screen shows how yours writes it.")
+        }
+    }
+
+    // MARK: The voice
+
+    private func voice(_ store: SettingsStore) -> some View {
+        @Bindable var store = store
+        let voices = Speaker.voices(language: store.all.voice.language)
+        return Section {
+            Picker("Voice", selection: $store.all.spotter.voice) {
+                Text("The best one installed").tag(String?.none)
+                ForEach(voices) { Text($0.label).tag(String?.some($0.id)) }
+            }
+            VStack(alignment: .leading) {
+                Text("Speed").font(.footnote).foregroundStyle(.secondary)
+                Slider(value: $store.all.spotter.speechRate, in: 0.3...0.7)
+            }
+            Button("Try the voice") { Task { await model.tryVoice() } }
+            Button("Play the six tones") { Task { await model.playTones() } }
+            if let note = model.soundNote { Text(note).foregroundStyle(.secondary) }
+        } header: {
+            Text("Voice and tones")
+        } footer: {
+            Text("Better voices are fetched in the phone's own settings: Accessibility, Read & Speak, Voices. The app cannot fetch them.")
+        }
+    }
+}
+
+/// The Advanced page of Settings: how the wearer is heard, how the picture is taken, the lengths of the windows,
+/// sound and network, and setting every setting back. The first run on glasses is what decides most of these.
+struct AdvancedSettingsView: View {
+    let model: AppModel
+    @State private var confirmReset = false
+
+    var body: some View {
+        @Bindable var store = model.settings
+        Form {
+            hearing(store)
+            picture(store)
+            windows(store)
+            sound(store)
+            Section {
+                Button("Back to the first guesses", role: .destructive) { confirmReset = true }
+            } footer: {
+                Text("Sets every setting back, on this page and the Settings screen. The pairing with the brain stays.")
+            }
+        }
+        .navigationTitle("Advanced")
+        .confirmationDialog("Set every setting back to its first guess?", isPresented: $confirmReset, titleVisibility: .visible) {
+            Button("Set them back", role: .destructive) { model.settings.reset() }
         }
     }
 
@@ -215,30 +291,6 @@ struct SettingsView: View {
             Text("Picture")
         } footer: {
             Text("A fresh picture goes with a question, \"look\", \"next\" and a spoken reply. The full photo stops the camera stream for a few seconds; leave it off until the First run shows that small print cannot be read without it.")
-        }
-    }
-
-    // MARK: The voice
-
-    private func voice(_ store: SettingsStore) -> some View {
-        @Bindable var store = store
-        let voices = Speaker.voices(language: store.all.voice.language)
-        return Section {
-            Picker("Voice", selection: $store.all.spotter.voice) {
-                Text("The best one installed").tag(String?.none)
-                ForEach(voices) { Text($0.label).tag(String?.some($0.id)) }
-            }
-            VStack(alignment: .leading) {
-                Text("Speed").font(.footnote).foregroundStyle(.secondary)
-                Slider(value: $store.all.spotter.speechRate, in: 0.3...0.7)
-            }
-            Button("Try the voice") { Task { await model.tryVoice() } }
-            Button("Play the six tones") { Task { await model.playTones() } }
-            if let note = model.soundNote { Text(note).foregroundStyle(.secondary) }
-        } header: {
-            Text("Voice and tones")
-        } footer: {
-            Text("Better voices are fetched in the phone's own settings: Accessibility, Read & Speak, Voices. The app cannot fetch them.")
         }
     }
 

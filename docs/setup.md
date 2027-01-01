@@ -138,7 +138,7 @@ into text. See [app.md](app.md#trying-the-app-with-no-glasses).
 Do the first "Check the brain" and the first session with the app on screen. A permission that is first
 needed while the phone is locked can be refused without a question.
 
-If you will use the "stream" or "headset" hearing set-up: on the Settings screen, under Hearing, press
+If you will use the "stream" or "headset" hearing set-up: under Settings, Advanced, Hearing, press
 **Prepare the iPhone's speech recognition** once while on Wi-Fi. The phone fetches its language model then.
 
 A better voice: in the phone's own settings, Accessibility, Read & Speak, Voices, English, fetch an
@@ -183,21 +183,24 @@ Which of the two your glasses use is README question U2, and the First run scree
 
 Then:
 
-1. On the Mac, start the brain (`cd brain && npm start`) with `host` set as above.
+1. On the Mac, with `host` set as above, start the brain: `cd brain && npm start` to try it, or
+   `npm run service -- install` to keep it running as a login service of the Mac (see
+   [brain.md](brain.md#as-a-login-service)).
 2. On the Mac, `npm run pair`. It puts the pairing link on the clipboard and does not print it. When the
    phone reaches the Mac under another address than `host`, use `npm run pair -- --url http://<address>:8791`.
 3. Bring the link to the phone. With the same Apple account on both, the clipboard is shared: on the
-   phone, in the app's Settings, press **Paste**. (The field below the button takes a pasted link too, and
-   shows it as dots.) Opening the link on the phone should work as well: the app takes links that start
+   phone, in the app's Settings, press **Paste**. (The field under "Other ways to pair" takes a pasted link
+   too, and shows it as dots.) Opening the link on the phone should work as well: the app takes links that start
    with `benchspotter://`, names the address in the link and asks "Pair with this brain?". Nothing is saved
    before you press "Pair", and a link that arrives while a session runs is refused. That way has only been
    tried from inside the app's tests. Never press "Pair" for a link you did not make yourself: from then
    on your questions and the pictures from the glasses go to the address in it.
 4. Copy something else on the Mac, so the token does not stay on the clipboard.
-5. Press **Check the brain**. It says which brain answered, with which model, how fast, and whether Claude
-   Code on the Mac is signed in.
+5. Pairing asks the brain at once whether it answers: the line under "Paired with" says "Answers". Press
+   **Check the brain** for the whole answer: which brain answered, with which model, how fast, and whether
+   Claude Code on the Mac is signed in.
 
-The address and token can also be typed, under "By hand". Either way they are kept in the phone's Keychain
+The address and token can also be typed, under "Other ways to pair". Either way they are kept in the phone's Keychain
 and nowhere else, and the token is never shown.
 
 To remove the pairing, press **Forget the brain** on the Settings screen. Deleting the app does not remove
@@ -253,9 +256,9 @@ start, and write here what you found.
 | "The camera is not allowed yet." | Step 7. |
 | "The glasses are not connected as a headset." | The "headset" set-up, and the phone's sound is not on the glasses. Choose them as the phone's sound device, or choose another hearing set-up. |
 | "The headset set-up can only start with the app open on the phone." | Open the app and start there, or choose another hearing set-up. |
-| "I cannot hear you. Check the hearing set-up in the app." (in place of the two rising notes, or later in a session) | No recogniser could start, or the one that listened gave up. The Session screen says why under Details, and the First run screen at its top. Choose another hearing set-up. |
+| "I cannot hear you. Check the hearing set-up in the app." (in place of the two rising notes, or later in a session) | No recogniser could start, or the one that listened gave up. The Session screen says why under "Details, for finding faults", and the First run screen at its top. Choose another hearing set-up (Settings, Advanced). |
 | The error tone in the middle of a session, and "The glasses cannot listen for words here." on the Session screen | The glasses' recogniser could not be started again, after a pause or after the glasses came back. The app tries again every ten seconds. If it stays that way, choose another hearing set-up. |
-| The error tone in the middle of a session, and "The iPhone's speech recognition stopped." on the Session screen | The app starts it again by itself. If it keeps happening, choose the other iPhone recogniser on the Settings screen. |
+| The error tone in the middle of a session, and "The iPhone's speech recognition stopped." on the Session screen | The app starts it again by itself. If it keeps happening, choose the other iPhone recogniser under Settings, Advanced. |
 | "I cannot reach the brain." | Is the brain running? Is `host` an address the phone can reach? Press "Check the brain". |
 | "Something other than the brain answered. Check the brain's address." | The address is another web server, or the phone is on a network that answers everything with its own sign-in page. |
 | "The phone is not allowed to use the brain's address." | Plain `http` to an address the phone does not count as private. See the table in step 8. |
@@ -263,5 +266,5 @@ start, and write here what you found.
 | "The answer was cut off." | The brain was stopped, or the connection broke, while it was answering. Ask again. In a walkthrough the step has not moved: "next" gives it again. |
 | "I have no answer to that. Ask again." | The brain sent an answer with no words in it. Ask again. |
 | "Pair with this brain?" when you did not ask to pair | A link that starts with `benchspotter://` opened the app. Press "Do not pair" unless you made that link yourself. |
-| No sound at all | Is the phone's sound going to the glasses? The Session screen shows it under Details, as "Sound goes": "to a Bluetooth device" is the glasses, "to the phone's own speaker" is not. |
-| The session stops when the phone is locked | Run the lock test of the First run. Then try "Keep the app awake with silence" on the Settings screen. |
+| No sound at all | Is the phone's sound going to the glasses? The Session screen shows it under "Details, for finding faults" (fold it out), as "Sound goes": "to a Bluetooth device" is the glasses, "to the phone's own speaker" is not. |
+| The session stops when the phone is locked | Run the lock test of the First run. Then try "Keep the app awake with silence" under Settings, Advanced. |

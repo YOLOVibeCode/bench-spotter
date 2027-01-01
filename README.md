@@ -7,8 +7,8 @@ step at a time.
 
 The name: a spotter stands beside you, watches the work and tells you what you cannot see for yourself.
 
-**Status (2026-11-29): built and tested without glasses. The app has been signed, installed and started on a real iPhone; nothing else has been tried on a phone, and nothing on real glasses.**
-The brain and the desk client can be used from a terminal today. The app passes its tests on simulated glasses.
+**Status (2027-01-01): built and tested without glasses. The app has been signed, installed and started on a real iPhone; nothing else has been tried on a phone, and nothing on real glasses.**
+The brain runs as a login service of the owner's Mac, and it and the desk client can be used from a terminal today. The app passes its tests on simulated glasses.
 This file is the specification. The section [State](#state) says what exists and how far each part has been
 proven. Where it says "not known", nobody has tried it on real glasses.
 
@@ -211,9 +211,12 @@ first, and the answer to the question after it. Only the key word and "stop" dro
 
 **Screens.** The app is used with the phone in a pocket; the screens are for setup and fault-finding.
 
-- *Session*: the state, the last question and answer, the walkthrough and step, Start and Stop.
-- *Settings*: brain address and token (pasted as one pairing link, kept in the Keychain), key word and its
-  spellings, the hearing set-up, the picture way, voice.
+- *Session*: the state in one word with a sign in its colour, a line about the glasses, Start and Stop; a card
+  with what is still to set up (brain, registration, camera, microphone), each line opening where it is done;
+  the walkthrough and step, the last question and answer. The typing field and the details are folded away.
+- *Settings*: brain address and token (pasted as one pairing link, kept in the Keychain, then checked at once),
+  the glasses, key word and its spellings, voice, the version. The hearing set-up, the picture way, the windows
+  and sound are on its Advanced page.
 - *First run*: the checks in [First run on glasses](#first-run-on-glasses), each with a button and a result, so the
   open questions are answered with this app and not with a separate sample.
 - *Simulated glasses* (debug builds): Meta's Mock Device Kit, fed from the phone's own camera and microphone. The
@@ -397,12 +400,14 @@ the owner has done the "proven when" line wearing the glasses. Until then every 
 
 | Part | Built | Tested without glasses | Proven when |
 |---|---|---|---|
-| Brain: calls, events, brain A, fake brain, state line, restart with the walkthrough kept | 2026-11-28 | 429 tests with no Claude. The manual check with the real Claude Code on made-up notes passed R11 to R15 twice on the fast setting and once on the careful one. | The three examples run from the desk client against the owner's notes. Done once by the builder on 2026-11-28; the owner has not done it yet. |
-| Desk client | 2026-11-28 | Inside the brain's 429 tests. | The owner has walked one procedure with it. |
+| Brain: calls, events, brain A, fake brain, state line, restart with the walkthrough kept | 2026-11-28 | 446 tests with no Claude. The manual check with the real Claude Code on made-up notes passed R11 to R15 twice on the fast setting and once on the careful one. | The three examples run from the desk client against the owner's notes. Done once by the builder on 2026-11-28; the owner has not done it yet. |
+| Desk client | 2026-11-28 | Inside the brain's 446 tests. | The owner has walked one procedure with it. |
 | SpotterCore: words, windows, own-voice filter, sentences, brain client, the session loop | 2026-11-28 | 239 tests on the Mac; two of them run against the repository's fake brain when one is named. | Ten questions at the bench with the phone in a pocket (R2 to R9). |
-| App: glasses session, stream, still, hearing set-ups, speaking, tones | 2026-11-28 | 150 tests inside the app on a simulator against Meta's Mock Device Kit (kit 1.2.0 since 2026-12-20): 149 pass by themselves, one more with the fake brain named. Unsigned builds for a phone succeed, and on 2026-11-29 a signed build was installed and started on a real iPhone (nothing was run in it). The phone's sound in the headset way, a locked phone and Apple's recognisers on a phone were compiled and nothing more. | A 20-minute session without the phone being touched (R1), including a walkthrough (R11 to R14). |
+| App: glasses session, stream, still, hearing set-ups, speaking, tones | 2026-11-28 | 160 tests inside the app on a simulator against Meta's Mock Device Kit (kit 1.2.0 since 2026-12-20): 159 pass by themselves, one more with the fake brain named. Unsigned builds for a phone succeed, and on 2026-11-29 a signed build was installed and started on a real iPhone (nothing was run in it). The phone's sound in the headset way, a locked phone and Apple's recognisers on a phone were compiled and nothing more. | A 20-minute session without the phone being touched (R1), including a walkthrough (R11 to R14). |
 | First run screen | 2026-11-28 | Every check runs to its end on simulated glasses, with its time cut short. | U1 to U6 and U9 are answered in the table above. |
-| Camera link over Wi-Fi Aware (Meta's kit 1.2.0) | 2026-12-20 | The pairing rules, the question on the screen and the setting, with requests made up by the tests: Meta's simulated glasses never ask to pair. Glasses that are not worn refuse a session with their own words, and a link that drops three frames in ten still gives a fresh picture, both on simulated glasses. Unsigned builds for a phone succeed, debug and release; a signed one waits for the owner to sign in to Xcode again, after which automatic signing adds Wi-Fi Aware to the app's identifier. | The phone pairs with the owner's glasses once, and U2 shows the brain answering while the camera runs. |
+| Camera link over Wi-Fi Aware (Meta's kit 1.2.0) | 2026-12-20 | The pairing rules, the question on the screen and the setting, with requests made up by the tests: Meta's simulated glasses never ask to pair. Glasses that are not worn refuse a session with their own words, and a link that drops three frames in ten still gives a fresh picture, both on simulated glasses. Unsigned builds for a phone succeed, debug and release; a signed one was built with the Wi-Fi Aware entitlement and installed on the owner's iPhone on 2026-12-20, after the owner signed in to Xcode again. | The phone pairs with the owner's glasses once, and U2 shows the brain answering while the camera runs. |
+| Brain as a login service of the Mac | 2027-01-01 | Its file, what is read from launchd, and install, status and remove against a stand-in launchd, inside the brain's tests. On the owner's Mac on 2027-01-01: installed, answered with Claude Code signed in, and started again by itself 24 seconds after being killed. | The owner restarts the Mac and the phone reaches the brain without anything being started by hand. |
+| Packaging: icon, app colour, launch screen, setup card, Advanced page, version 0.2.0 | 2027-01-01 | The icon and colours are in the built app, white reads on the app's colour, the card's rules (done, to do, not known yet; where each line goes), the brain's answer behind it, and every screen draws, on a simulator. | The owner sees the icon on the Home Screen, and the card has gone once the phone is set up. |
 | Start by voice, double tap, capture button | 2026-11-28 | On simulated glasses, with the app in front. | A session starts and ends with the phone never leaving the pocket. |
 
 Two reviews, of the brain and of the app, each found defects, had every finding checked by a second reviewer who

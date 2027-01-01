@@ -13,8 +13,8 @@ configFiles:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
 packages:
   # The app's logic. No hardware, no kit. Tested on the Mac with `swift test`.
@@ -44,6 +44,10 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGN_ENTITLEMENTS: BenchSpotter/BenchSpotter.entitlements
         TARGETED_DEVICE_FAMILY: "1"
+        # The icon, the app's colour and the launch screen's colour and mark are in Assets.xcassets, drawn by
+        # scripts/make-icon.swift.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
       configs:
         Debug:
           # Only the simulated glasses use the phone's own camera, and only debug builds have them.
