@@ -48,9 +48,13 @@ export function loadGuide(file: string = GUIDE_FILE): Guide {
 
 export const LONG_PREFIX = '[detail=long] ';
 
-/** The line sent when a session starts. It names the files to read first. */
-export function primeLine(primeFiles: string[]): string {
-  return primeFiles.length ? `[prime] ${primeFiles.join(', ')}` : '[prime]';
+/**
+ * The line sent when a session starts. It names the files to read first, and, when the bench log is on, the
+ * folder of the log inside the notes.
+ */
+export function primeLine(primeFiles: string[], benchLog: string = ''): string {
+  const line = primeFiles.length ? `[prime] ${primeFiles.join(', ')}` : '[prime]';
+  return benchLog ? `${line}\n[bench log] ${benchLog}` : line;
 }
 
 /**

@@ -112,12 +112,16 @@ public struct BrainHealth: Sendable, Equatable {
     public var model: String?
     /// Whether Claude Code on the Mac is signed in. `nil` when the brain did not say.
     public var signedIn: Bool?
+    /// Whether the brain keeps a bench log on the Mac: every message and answer, with the pictures. `nil` when
+    /// the brain did not say, as a brain from before the log does not.
+    public var benchLog: Bool?
 
-    public init(version: String? = nil, brain: String? = nil, model: String? = nil, signedIn: Bool? = nil) {
+    public init(version: String? = nil, brain: String? = nil, model: String? = nil, signedIn: Bool? = nil, benchLog: Bool? = nil) {
         self.version = version
         self.brain = brain
         self.model = model
         self.signedIn = signedIn
+        self.benchLog = benchLog
     }
 }
 
@@ -191,7 +195,7 @@ enum BrainJSON {
         let signedIn = bool(fields["signedIn"]) ?? bool(fields["signed_in"]) ?? bool(fields["loggedIn"])
         return BrainHealth(
             version: string(fields["version"]), brain: string(fields["brain"]), model: string(fields["model"]),
-            signedIn: signedIn)
+            signedIn: signedIn, benchLog: bool(fields["benchLog"]))
     }
 }
 

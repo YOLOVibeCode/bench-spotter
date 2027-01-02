@@ -130,19 +130,53 @@ final class PackagingTests: XCTestCase {
         await model.checkBrain()
         XCTAssertEqual(model.brainReady, false)
 
-        // A brain that answers, with Claude Code signed in, and then one where it is not.
-        for (signedIn, ready) in [(true, true), (false, false)] {
-            let server = try HealthServer(json: #"{"version":"0.1.0","brain":"claude-code","model":"made-up","signedIn":\#(signedIn)}"#)
+        XCTAssertNil(model.brainLogs, "no answer: whether it keeps a log is not known")
+
+        // A brain that answers, with Claude Code signed in, and then one where it is not; then brains that say
+        // whether they keep a bench log.
+        let cases: [(signedIn: Bool, ready: Bool, logs: Bool?)] = [(true, true, nil), (false, false, nil), (true, true, true), (true, true, false)]
+        for (signedIn, ready, logs) in cases {
+            let log = logs.map { #","benchLog":\#($0)"# } ?? ""
+            let server = try HealthServer(json: #"{"version":"0.1.0","brain":"claude-code","model":"made-up","signedIn":\#(signedIn)\#(log)}"#)
             try model.pair(address: "http://127.0.0.1:\(try await server.port())", token: token)
+            XCTAssertNil(model.brainLogs, "a new pairing: not known yet")
             await model.checkBrain()
             XCTAssertEqual(model.brainReady, ready, model.brainCheck ?? "")
+            XCTAssertEqual(model.brainLogs, logs, model.brainCheck ?? "")
+            XCTAssertEqual(model.brainCheck?.contains("The bench log is on") ?? false, logs == true, model.brainCheck ?? "")
+            if logs == true {
+                try draw(SessionView(model: model), named: "session-bench-log")
+                try draw(SettingsView(model: model, path: .constant([])), named: "settings-bench-log")
+            }
             server.stop()
         }
 
         model.forgetBrain()
         XCTAssertNil(model.brainReady)
+        XCTAssertNil(model.brainLogs)
         await model.link.shutDown()
     }
+}
+
+/// With BENCH_SPOTTER_SCREENS_DIR set (TEST_RUNNER_BENCH_SPOTTER_SCREENS_DIR for xcodebuild), draws a screen there
+/// as a picture, to be looked at. Otherwise it does nothing.
+@MainActor
+private func draw(_ view: some View, named name: String) throws {
+    guard let folder = ProcessInfo.processInfo.environment["BENCH_SPOTTER_SCREENS_DIR"] else { return }
+    let host = UIHostingController(rootView: view)
+    let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first, "the test host has no window")
+    let window = UIWindow(windowScene: scene)
+    window.frame = CGRect(x: 0, y: 0, width: 402, height: 874)
+    window.rootViewController = host
+    window.isHidden = false
+    host.view.frame = window.bounds
+    host.view.layoutIfNeeded()
+    RunLoop.main.run(until: Date().addingTimeInterval(1.0))
+    let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+        host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+    }
+    try XCTUnwrap(image.pngData()).write(to: URL(fileURLWithPath: folder).appendingPathComponent("\(name).png"))
+    window.isHidden = true
 }
 
 /// Answers every request on this phone's own address with one JSON body, as the brain's `GET /health` does.

@@ -207,6 +207,21 @@ To remove the pairing, press **Forget the brain** on the Settings screen. Deleti
 it from the phone's Keychain: iOS keeps it. The app removes such a left-over itself at its first start after
 it is put on the phone again.
 
+### The bench log (optional)
+
+To keep a running record of every session on the Mac, with a sheet of what was found, add to the brain's
+settings file:
+
+```json
+"benchLog": "bench-log",
+"benchLogPictures": "all"
+```
+
+`bench-log` is a folder inside the knowledge folder; the brain makes it. Start the brain again
+(`npm run service -- install` runs it with the new settings). On the phone, **Check the brain**: the Settings
+screen then says "Bench log: On", and the Session screen says that the Mac keeps what is said and seen. What is
+kept, and how to delete it: [brain.md](brain.md#the-bench-log) and [PRIVACY.md](../PRIVACY.md#the-bench-log).
+
 ## 9. Try it
 
 - **With no glasses**, in a debug build: the Simulated glasses screen, "Use simulated glasses", then Start

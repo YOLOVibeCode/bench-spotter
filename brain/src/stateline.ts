@@ -7,7 +7,7 @@
 // "@@" is never passed on as words, however badly it is written.
 
 import { EXPECTS, NO_WALK, isId } from './protocol.ts';
-import type { Expect, Meta, WalkPlace } from './protocol.ts';
+import type { BenchRecord, Expect, Meta, Verdict, WalkPlace } from './protocol.ts';
 
 const MAX_STEPS = 999;
 
@@ -115,6 +115,92 @@ export function parseStateLine(line: string, last: Meta = NO_WALK): Meta | null 
 export function wordsAfterStateLine(line: string): string {
   const rest = (scan(line)?.rest ?? '').replace(/^[\s`*>|,;:.)\]-]+/, '');
   return rest.split(/\s+/).filter(Boolean).length >= 2 ? rest : '';
+}
+
+// The record line. When the bench log is on, the guide marks what the wearer settled on a line of its own,
+// right after the state line, which is never spoken either:
+//
+//   @@ record item=<name> verdict=<works|fixed|fix|parts> <what, in a few words>
+
+const RECORD_START = /^@@\s*(?:record|note)\b[\s:]*/i;
+
+/** The ways a model writes a state. Squeezed to letters first: "needs-parts" and "Needs parts" are "needsparts". */
+const VERDICT_SPELLINGS: Readonly<Record<string, Verdict>> = Object.freeze({
+  works: 'works',
+  working: 'works',
+  ok: 'works',
+  okay: 'works',
+  good: 'works',
+  passed: 'works',
+  fixed: 'fixed',
+  repaired: 'fixed',
+  fix: 'fix',
+  needsfix: 'fix',
+  needsafix: 'fix',
+  broken: 'fix',
+  faulty: 'fix',
+  parts: 'parts',
+  part: 'parts',
+  needsparts: 'parts',
+  needspart: 'parts',
+});
+
+const MAX_ITEM_CHARS = 40;
+const MAX_RECORD_CHARS = 300;
+
+/** An item's name as the sheet keeps it: letters, digits and . _ # / -, every other run one hyphen. */
+function cleanItem(raw: string): string {
+  return raw
+    .replace(/[^A-Za-z0-9._#/-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, MAX_ITEM_CHARS);
+}
+
+/**
+ * Splits a line the stripper took out into a state line and a record line, for when the model wrote both on one
+ * line: "@@ walk=none step=0/0 expect=none look=no @@ record item=U1 verdict=works". Either part may be empty.
+ */
+export function splitRecord(line: string): { state: string; record: string } {
+  const text = line.replace(/^[\s`*>-]+/, '');
+  if (RECORD_START.test(text)) return { state: '', record: text };
+  const at = text.search(/@@\s*(?:record|note)\b|\brecord\s+(?:item|verdict)\s*[=:]/i);
+  if (at <= 0) return { state: line, record: '' };
+  const record = text.slice(at);
+  return { state: text.slice(0, at), record: record.startsWith('@@') ? record : `@@ ${record}` };
+}
+
+/**
+ * Reads one record line. Item and verdict may come in either order, and either may be left out. Null when the
+ * line is not a record line, or records nothing. A verdict with no item is kept as a note only: the sheet has no
+ * row to put it in.
+ */
+export function parseRecordLine(line: string): BenchRecord | null {
+  let text = line.replace(/^[\s`*>-]+/, '').replace(/[\s`*]+$/, '');
+  const start = RECORD_START.exec(text);
+  if (!start) return null;
+  text = text.slice(start[0].length);
+  let item = '';
+  let verdict: Verdict | undefined;
+  for (;;) {
+    const part = /^(item|verdict|state)\s*[=:]\s*(?:"([^"]*)"|(\S+))[\s,;]*/i.exec(text);
+    if (!part) break;
+    const value = cleanValue(part[2] ?? part[3]);
+    // "item=none" is how a model writes a note about no one item.
+    if (part[1].toLowerCase() === 'item') item = /^(none|null|n\/?a|-)?$/i.test(value) ? '' : cleanItem(value);
+    else verdict = VERDICT_SPELLINGS[value.toLowerCase().replace(/[^a-z]/g, '')];
+    text = text.slice(part[0].length);
+  }
+  const words = text
+    .replace(/^[\s:,;.\u2013\u2014-]+/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, MAX_RECORD_CHARS)
+    .trim();
+  if (!item && !words) return null;
+  const record: BenchRecord = { item, text: words };
+  if (item && verdict) record.verdict = verdict;
+  return record;
 }
 
 /**

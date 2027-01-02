@@ -50,6 +50,19 @@ struct HTTPBrainClientTests {
         #expect(resume?["total"] as? Int == 5)
     }
 
+    @Test("health says whether the brain keeps a bench log, and a brain that does not say leaves it unknown")
+    func healthBenchLog() async throws {
+        for (json, expected) in [
+            (#"{"version":"0.2.0","brain":"claude-code","model":"fast","signedIn":true,"benchLog":true}"#, true as Bool?),
+            (#"{"version":"0.2.0","brain":"claude-code","model":"fast","signedIn":true,"benchLog":false}"#, false),
+            (#"{"version":"0.1.0","brain":"claude-code","model":"fast","signedIn":true}"#, nil),
+        ] {
+            let server = try await MiniServer { _, peer in await peer.respond(status: 200, json: json) }
+            defer { server.stop() }
+            #expect(try await client(server).health().benchLog == expected, "\(json)")
+        }
+    }
+
     @Test("end and health")
     func endAndHealth() async throws {
         let server = try await MiniServer { request, peer in

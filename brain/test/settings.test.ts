@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
 import { DEFAULTS, NOT_ENCRYPTED, SettingsError, brainUrl, checkSettings, checkoutAbove, everyNetworkProblem, findProgram, isLoopback, loadSettings, notesSettingsFile, settingsPath, tokenPath } from '../src/settings.ts';
@@ -82,12 +82,56 @@ describe('settings that are refused, each with a clear sentence', () => {
     { name: 'a prime file outside the folder', raw: real({ primeFiles: ['../secret.md'] }), says: /must be a plain path inside the knowledge folder/ },
     { name: 'a prime file that is not there', raw: real({ primeFiles: ['missing.md'] }), says: /was not found in the knowledge folder/ },
     { name: 'Claude Code not installed', raw: real({ claudePath: 'no-such-program-anywhere' }), says: /Claude Code was not found/ },
+    { name: 'a bench log that is not text', raw: real({ benchLog: true }), says: /"benchLog" must be the name of a folder inside the knowledge folder, or "" to keep nothing/ },
+    { name: 'a bench log at a full path', raw: real({ benchLog: '/tmp/bench-log' }), says: /"benchLog" must be the name of a folder inside the knowledge folder, for example "bench-log"/ },
+    { name: 'a bench log outside the folder', raw: real({ benchLog: '../bench-log' }), says: /"benchLog" must be the name of a folder inside/ },
+    { name: 'a bench log that is the notes folder itself', raw: real({ benchLog: '.' }), says: /"benchLog" must be the name of a folder inside/ },
+    { name: 'a bench log in the folder Claude Code loads settings from', raw: real({ benchLog: '.claude/log' }), says: /"benchLog" must be the name of a folder inside/ },
+    { name: 'a bench log the priming line cannot carry', raw: real({ benchLog: 'bench,log' }), says: /"benchLog" must be the name of a folder inside/ },
+    { name: 'an unknown choice of pictures', raw: real({ benchLogPictures: 'some' }), says: /"benchLogPictures" must be "all", "records" or "none"/ },
   ];
   for (const c of cases) {
     it(c.name, () => {
       assert.throws(() => checkSettings(c.raw, env), (error: unknown) => error instanceof SettingsError && c.says.test(error.message));
     });
   }
+});
+
+describe('the bench log', () => {
+  it('is off by default, with every picture once it is on', () => {
+    assert.equal(DEFAULTS.benchLog, '');
+    assert.equal(DEFAULTS.benchLogPictures, 'all');
+    assert.equal(checkSettings(real(), env).benchLog, '');
+  });
+
+  it('takes a folder inside the notes folder, there or not yet, and tidies its name', () => {
+    assert.equal(checkSettings(real({ benchLog: 'bench-log' }), env).benchLog, 'bench-log');
+    assert.equal(checkSettings(real({ benchLog: './logs//bench/' }), env).benchLog, join('logs', 'bench'));
+    const kb = knowledgeDir();
+    mkdirSync(join(kb, 'bench-log'));
+    assert.equal(checkSettings({ knowledgeDir: kb, claudePath: STAND_IN, benchLog: 'bench-log', benchLogPictures: 'records' }, env).benchLogPictures, 'records');
+  });
+
+  it('is not looked at by the lighter checks that pairing, the desk client and the service status use', () => {
+    const kb = knowledgeDir();
+    writeFileSync(join(kb, 'bench-log'), 'a file');
+    const dir = tempDir('config');
+    const file = join(dir, 'brain.json');
+    writeFileSync(file, JSON.stringify({ knowledgeDir: kb, claudePath: STAND_IN, benchLog: 'bench-log', host: '127.0.0.1', port: 8791 }));
+    assert.equal(brainUrl(loadSettings({ file, env, overrides: { brain: 'fake' } })), 'http://127.0.0.1:8791');
+    assert.throws(() => loadSettings({ file, env }), /The bench log folder is not a folder/, 'the brain itself still checks it');
+  });
+
+  it('refuses a file in place of the folder, and a link that leads out of the notes', () => {
+    const kb = knowledgeDir();
+    writeFileSync(join(kb, 'bench-log'), 'a file');
+    assert.throws(() => checkSettings({ knowledgeDir: kb, claudePath: STAND_IN, benchLog: 'bench-log' }, env), /The bench log folder is not a folder/);
+    const elsewhere = tempDir('elsewhere');
+    symlinkSync(elsewhere, join(kb, 'outside'));
+    assert.throws(() => checkSettings({ knowledgeDir: kb, claudePath: STAND_IN, benchLog: 'outside' }, env), /leads out of the knowledge folder/);
+    symlinkSync(kb, join(kb, 'itself'));
+    assert.throws(() => checkSettings({ knowledgeDir: kb, claudePath: STAND_IN, benchLog: 'itself' }, env), /leads out of the knowledge folder/);
+  });
 });
 
 describe('the notes folder', () => {

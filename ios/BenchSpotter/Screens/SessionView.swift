@@ -5,7 +5,8 @@ import SwiftUI
 /// step, the last question and answer. Folded away below: a field to type a question for trying things with no
 /// speech, and the details for finding faults.
 ///
-/// Nothing on it is kept. What it shows comes from the session's memory and is gone when the session ends.
+/// Nothing on it is kept on the phone. What it shows comes from the session's memory and is gone when the session
+/// ends. When the brain keeps a bench log on the Mac, a line under the state says so.
 struct SessionView: View {
     let model: AppModel
     /// Opens the place where a setup step is done.
@@ -35,6 +36,9 @@ struct SessionView: View {
             if model.brainAddress != nil, model.brainReady == nil, runner.phase == .off { await model.checkBrain() }
         }
     }
+
+    /// Said under the state when the brain keeps a bench log, so nobody is recorded without knowing it.
+    static let benchLogLine = "The bench log is on: the Mac keeps what is said and seen."
 
     private var steps: [SetupStep] {
         SetupStep.steps(brainAddress: model.brainAddress, brainReady: model.brainReady, glasses: model.glasses)
@@ -79,6 +83,11 @@ struct SessionView: View {
                 }
                 .font(.largeTitle.bold())
                 Text(glassesSummary).font(.callout).foregroundStyle(.secondary)
+                if model.brainLogs == true {
+                    Label(SessionView.benchLogLine, systemImage: "book.closed")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 ForEach(runner.waiting, id: \.self) { reason in
                     Text("Waiting: \(reason.words).").foregroundStyle(.orange)
                 }

@@ -62,7 +62,7 @@ describe('npm run fake: the fake brain for the app\'s tests', () => {
 
     const health = await fetch(`${url}/health`, { headers: { Authorization: `Bearer ${token}` } });
     assert.equal(health.status, 200);
-    assert.deepEqual(Object.keys((await health.json()) as object).sort(), ['brain', 'model', 'signedIn', 'version']);
+    assert.deepEqual(Object.keys((await health.json()) as object).sort(), ['benchLog', 'brain', 'model', 'signedIn', 'version']);
     assert.equal((await fetch(`${url}/health`)).status, 401);
 
     brain.child.kill('SIGTERM');
@@ -186,16 +186,27 @@ describe('npm start', () => {
     brain.child.kill('SIGTERM');
     assert.equal(await brain.exit, 0);
   });
+
+  it('the fake brain with a settings file that turns the bench log on keeps no log, and says so', async () => {
+    const kb = knowledgeDir();
+    const { home, file } = config({ knowledgeDir: kb, claudePath: STAND_IN, port: 0, benchLog: 'bench-log' });
+    const brain = start(['--config', file, '--brain', 'fake'], { HOME: home });
+    await brain.url;
+    await waitFor(() => /The fake brain keeps no bench log, whatever "benchLog" says\./.test(brain.output()));
+    brain.child.kill('SIGTERM');
+    assert.equal(await brain.exit, 0);
+    assert.ok(!existsSync(join(kb, 'bench-log')));
+  });
 });
 
 describe('when the brain is stopped', () => {
-  function running(scenario?: Record<string, unknown>): { started: Started; client: () => Promise<BrainClient>; kb: string; home: string; scratch: string; configDir: string } {
+  function running(scenario?: Record<string, unknown>, extra: Record<string, unknown> = {}): { started: Started; client: () => Promise<BrainClient>; kb: string; home: string; scratch: string; configDir: string } {
     const kb = knowledgeDir(scenario);
     const home = tempDir('home');
     const scratch = tempDir('scratch');
     const configDir = tempDir('config');
     const file = join(configDir, 'brain.json');
-    writeFileSync(file, JSON.stringify({ knowledgeDir: kb, claudePath: STAND_IN, port: 0, primeFiles: ['index.md'] }));
+    writeFileSync(file, JSON.stringify({ knowledgeDir: kb, claudePath: STAND_IN, port: 0, primeFiles: ['index.md'], ...extra }));
     // TMPDIR is the temporary folder of the brain itself, which runs here as its own program.
     const started = start([], { HOME: home, SPOTTER_CONFIG: file, TMPDIR: scratch });
     const client = async () => new BrainClient(await started.url, readFileSync(join(configDir, 'token'), 'utf8').trim());
@@ -242,6 +253,26 @@ describe('when the brain is stopped', () => {
     assert.deepEqual(listing(home), [], 'nothing in the home folder');
     assert.deepEqual(listing(kb), beforeKb, 'the notes are as they were');
     assert.deepEqual(listing(configDir).map((line) => line.split(' ')[0]), ['brain.json', 'token'], 'beside the settings: the token, and nothing else');
+  });
+
+  it('with the bench log on, it says so, tells the guide, and writes in the log folder only', async () => {
+    const { started, client, kb, home, scratch } = running(undefined, { benchLog: 'bench-log', benchLogPictures: 'all' });
+    const beforeKb = listing(kb);
+    const brain = await client();
+    await waitFor(() => /The bench log is on: \S+bench-log \(every picture\)\. Set "benchLog" to "" to keep nothing\./.test(started.output()));
+    assert.ok(existsSync(join(kb, 'bench-log', '.gitignore')), 'the folder is made at the start, with its .gitignore');
+    await brain.start('s');
+    assert.equal(spoken(await ask(brain, { session: 's', text: '!prime' })), 'PRIME "[prime] index.md\\n[bench log] bench-log"');
+    await ask(brain, { session: 's', text: 'guide me', image: fakeJpeg(5_000).toString('base64') });
+    await brain.end('s');
+    started.child.kill('SIGINT');
+    assert.equal(await started.exit, 0);
+
+    const log = listing(join(kb, 'bench-log')).map((line) => line.split(' ')[0].replace(/\d{4}-\d{2}-\d{2}/, 'DAY').replace(/\d{2}-\d{2}-\d{2}/, 'TIME'));
+    assert.deepEqual(log, ['.gitignore', 'DAY/', 'DAY/TIME.jpg', 'DAY.md']);
+    assert.deepEqual(listing(kb).filter((line) => !line.startsWith('bench-log')), beforeKb, 'the notes are as they were');
+    assert.deepEqual(listing(scratch), [], 'nothing in the temporary folder');
+    assert.deepEqual(listing(home), [], 'nothing in the home folder');
   });
 });
 

@@ -367,6 +367,8 @@ script and run it again, never the pictures by hand.
   dots, because the token is in it) and the address and token typed by hand. Pairing asks the brain at once
   whether it answers, and the line under "Paired with" says so: "Answers", "Did not answer" or "Not checked
   yet". It also says when the address is not on a private network, and when the link to it is not encrypted.
+  Once the brain has answered, "Bench log" says whether it keeps a bench log on the Mac ("On: kept on the Mac"
+  or "Off: nothing is kept"); a brain from before the log says nothing, and the row is not shown.
   "Check the brain" asks again and gives the whole answer. Then the Glasses page, the key word, the voice with
   its two try-outs ("Try the voice" and "Play the six tones"), the Advanced page, and About: the app's
   version and build.
@@ -375,7 +377,10 @@ script and run it again, never the pictures by hand.
   tap, tap, tap and hold, the capture button, fold, take off, switch off, heat, battery, "Hey Meta, start".
   The camera feed is the test video or the phone's own camera.
 
-What the Session screen shows comes from the session's memory and is gone when the session ends.
+What the Session screen shows comes from the session's memory and is gone when the session ends. Nothing of a
+session is kept on the phone. When the brain keeps a bench log on the Mac (the owner's setting there, see
+[brain.md](brain.md#the-bench-log)), a line under the state says so: "The bench log is on: the Mac keeps what is
+said and seen."
 
 While the app is not in front, the screens are covered by a plain page with the app's name. The phone
 takes a picture of an app's screen when the app leaves the front and shows it in the app switcher until

@@ -16,7 +16,7 @@ import { BrainError, MADE_PREFIX, SAY } from '../protocol.ts';
 import type { AskInput, BrainEvent, ErrorCode, Meta, WalkPlace } from '../protocol.ts';
 import { notesSettingsFile } from '../settings.ts';
 import type { Thinking } from '../settings.ts';
-import { StateLineStripper, WalkMemory, keepWait, parseStateLine, waitForQuestion, wordsAfterStateLine } from '../stateline.ts';
+import { StateLineStripper, WalkMemory, keepWait, parseRecordLine, parseStateLine, splitRecord, waitForQuestion, wordsAfterStateLine } from '../stateline.ts';
 import type { Piece } from '../stateline.ts';
 import { EventQueue } from './brain.ts';
 import type { Brain, Health } from './brain.ts';
@@ -155,6 +155,11 @@ export interface ClaudeCodeOptions {
   /** Full path of the Claude Code program. */
   claudePath: string;
   rotateAfterPictures: number;
+  /**
+   * The bench log's folder inside the knowledge folder, or empty when the log is off. The priming line names it,
+   * so the guide knows the log is on, marks what is settled with record lines, and can read the log back.
+   */
+  benchLog?: string;
   /** The rules for the guide, handed to Claude Code as a file. */
   promptFile: string;
   phrases: Phrases;
@@ -707,7 +712,7 @@ export class ClaudeCodeBrain implements Brain {
       // Priming: the notes are read before the wearer speaks. The answer ("READY") is dropped.
       const turn = new Turn(proc, this.timeouts, this.timeouts.primeMs, this.hooks);
       s.priming = turn;
-      turn.start(primeLine(this.options.primeFiles));
+      turn.start(primeLine(this.options.primeFiles, this.options.benchLog ?? ''));
       try {
         for await (const raw of turn.events()) {
           if (raw.t === 'fail' && raw.code === 'brain_restarted' && !proc.doomed) {
@@ -853,7 +858,12 @@ export class ClaudeCodeBrain implements Brain {
       if (cut) return;
       for (const piece of pieces) {
         if ('state' in piece) {
-          const read = parseStateLine(piece.state, s.memory.current);
+          // A record line for the bench log, alone or written on the same line as the state line.
+          const { state, record } = splitRecord(piece.state);
+          const marked = record ? parseRecordLine(record) : null;
+          if (marked) out.push({ type: 'record', record: marked });
+          if (!state) continue;
+          const read = parseStateLine(state, s.memory.current);
           if (!read) continue;
           const parsed = waitStands ? keepWait(read, before) : read;
           sawStateLine = true;
@@ -866,7 +876,7 @@ export class ClaudeCodeBrain implements Brain {
           }
           speakHeld();
           // The line break after the state line was forgotten: the answer is on the same line. It is still spoken.
-          const sameLine = wordsAfterStateLine(piece.state);
+          const sameLine = wordsAfterStateLine(state);
           if (sameLine) {
             speak(sameLine);
             breakNext = true;

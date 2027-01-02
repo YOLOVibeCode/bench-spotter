@@ -7,6 +7,8 @@ import { accessSync, constants, existsSync, readFileSync, realpathSync, statSync
 import { BlockList, isIP } from 'node:net';
 import { homedir } from 'node:os';
 import { delimiter, dirname, isAbsolute, join, normalize, relative, resolve, sep } from 'node:path';
+import { PICTURES } from './benchlog.ts';
+import type { Pictures } from './benchlog.ts';
 
 export type BrainName = 'claude-code' | 'fake';
 export type Thinking = 'off' | 'default';
@@ -35,6 +37,13 @@ export interface Settings {
   claudePath: string;
   /** How many sessions may be live at once. A new session ends the oldest one. */
   maxSessions: number;
+  /**
+   * The bench log: a folder inside the knowledge folder where the brain writes every message and answer, with the
+   * pictures, and a sheet of what the guide recorded. Empty: the log is off and nothing of a session is kept.
+   */
+  benchLog: string;
+  /** Which pictures the bench log keeps: "all", "records" (only with an answer that recorded something), "none". */
+  benchLogPictures: Pictures;
 }
 
 /** The fast setting from the README is the default. */
@@ -50,6 +59,8 @@ export const DEFAULTS: Settings = Object.freeze({
   rotateAfterPictures: 40,
   claudePath: 'claude',
   maxSessions: 1,
+  benchLog: '',
+  benchLogPictures: 'all',
 }) as Settings;
 
 export class SettingsError extends Error {
@@ -228,7 +239,15 @@ export function checkSettings(raw: unknown, env: Env = process.env, source = 'th
   if (typeof s.knowledgeDir !== 'string') {
     throw new SettingsError('The setting "knowledgeDir" must be the path of the folder with the notes.');
   }
+  if (typeof s.benchLog !== 'string') {
+    throw new SettingsError('The setting "benchLog" must be the name of a folder inside the knowledge folder, or "" to keep nothing.');
+  }
+  if (!(PICTURES as readonly unknown[]).includes(s.benchLogPictures)) {
+    throw new SettingsError(`The setting "benchLogPictures" must be "all", "records" or "none", not ${JSON.stringify(s.benchLogPictures)}.`);
+  }
 
+  // The lighter checks. They are also how "npm run pair", the desk client and the login service's status read
+  // the file, which need only the address: a bench log is not looked at here, and the fake brain keeps none.
   if (s.brain === 'fake') return { ...s, primeFiles: [...s.primeFiles] };
 
   // Everything below is only needed by the brain that runs Claude Code.
@@ -272,13 +291,53 @@ export function checkSettings(raw: unknown, env: Env = process.env, source = 'th
     primeFiles.push(relative);
   }
 
+  const benchLog = checkBenchLog(s.benchLog, knowledgeDir);
+
   const claudePath = findProgram(s.claudePath.trim(), env);
   if (!claudePath) {
     throw new SettingsError(
       `Claude Code was not found (claudePath is ${JSON.stringify(s.claudePath)}). Install Claude Code, or set "claudePath" to its full path.`,
     );
   }
-  return { ...s, knowledgeDir, primeFiles, claudePath };
+  return { ...s, knowledgeDir, primeFiles, claudePath, benchLog };
+}
+
+/**
+ * The bench log's folder, as a plain path inside the knowledge folder, or "" when the log is off. Inside, so the
+ * guide can read the log back; a folder of its own, never the notes folder itself or Claude Code's folder; and
+ * a name the priming line can carry.
+ */
+function checkBenchLog(raw: string, knowledgeDir: string): string {
+  if (!raw.trim()) return '';
+  const folder = normalize(raw.trim()).replace(/[/\\]+$/, '');
+  const first = folder.split(sep)[0];
+  if (
+    isAbsolute(folder) ||
+    folder === '.' ||
+    folder === '..' ||
+    folder.startsWith(`..${sep}`) ||
+    first === '.claude' ||
+    /[\n\r,[\]]/.test(folder)
+  ) {
+    throw new SettingsError(
+      `The setting "benchLog" must be the name of a folder inside the knowledge folder, for example "bench-log", not ${JSON.stringify(raw)}.`,
+    );
+  }
+  const full = join(knowledgeDir, folder);
+  if (existsSync(full)) {
+    let isDir = false;
+    try {
+      isDir = statSync(full).isDirectory();
+    } catch {
+      isDir = false;
+    }
+    if (!isDir) throw new SettingsError(`The bench log folder is not a folder: ${full}`);
+    // A link that leads out of the notes would put the log where the guide cannot read it back.
+    if (!isInside(full, knowledgeDir) || realPath(full) === realPath(knowledgeDir)) {
+      throw new SettingsError(`The bench log folder ${full} leads out of the knowledge folder. Name a folder inside it.`);
+    }
+  }
+  return folder;
 }
 
 export interface LoadOptions {

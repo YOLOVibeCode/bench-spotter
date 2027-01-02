@@ -2,8 +2,8 @@
 // It is what the iPhone app's tests run against, and a way to try the app or the desk client on a new computer.
 // Its script is written out in docs/brain.md. Change both together.
 
-import { BrainError, SAY } from '../protocol.ts';
-import type { AskInput, BrainEvent, ErrorCode, Expect, Meta, WalkPlace } from '../protocol.ts';
+import { BrainError, SAY, VERDICT_WORDS } from '../protocol.ts';
+import type { AskInput, BenchRecord, BrainEvent, ErrorCode, Expect, Meta, Verdict, WalkPlace } from '../protocol.ts';
 import { sleep } from './brain.ts';
 import type { Brain, Health } from './brain.ts';
 
@@ -181,6 +181,7 @@ export class FakeBrain implements Brain {
         return yield { type: 'done', interrupted: true };
       }
       yield { type: 'meta', meta: answer.meta };
+      if (answer.record) yield { type: 'record', record: answer.record };
       for (const piece of answer.text.match(/\S+\s*/g) ?? []) {
         if (await this.pause(ticket, slow ? this.delayMs * 4 : this.delayMs)) {
           Object.assign(s, kept);
@@ -237,7 +238,7 @@ export class FakeBrain implements Brain {
     return this.goTo(s, s.step + 1);
   }
 
-  private answer(s: FakeSession, input: AskInput, slow: boolean): { meta: Meta; text: string } {
+  private answer(s: FakeSession, input: AskInput, slow: boolean): { meta: Meta; text: string; record?: BenchRecord } {
     const inWalk = s.step > 0;
     const none = 'No walkthrough is in progress.';
     // The reply to "fake reading" or "fake choice" is answered as a plain question, further down.
@@ -284,6 +285,16 @@ export class FakeBrain implements Brain {
     }
 
     const text = input.text;
+    // "fake record U12 parts": a record for the bench log, as the real guide marks one. The walkthrough stays.
+    const marks = /\bfake record\s+([A-Za-z0-9._#/-]+)(?:\s+(works|fixed|fix|parts)\b)?/i.exec(text);
+    if (marks) {
+      const verdict = marks[2]?.toLowerCase() as Verdict | undefined;
+      const record: BenchRecord = { item: marks[1], text: 'recorded by the fake brain' };
+      if (verdict) record.verdict = verdict;
+      const say = `Noted: ${marks[1]}${verdict ? `, ${VERDICT_WORDS[verdict].toLowerCase()}` : ''}.`;
+      s.lastMore = say;
+      return { meta: this.meta(s), text: say, record };
+    }
     const asks = /\bfake (reading|choice)\b/i.exec(text);
     if (asks) {
       // The two waits the walkthrough does not have. The walkthrough stays where it is.
