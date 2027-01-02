@@ -20,14 +20,14 @@ Before a push, run the first three and `gitleaks dir . --redact`.
 
 ## The brain: `npm test`
 
-446 tests. They start the real service on a port of this Mac, with a temporary folder for settings, token and
+521 tests. They start the real service on a port of this Mac, with a temporary folder for settings, token and
 notes, and never touch `~/.config/bench-spotter/` or the owner's notes. Brain A is tested against a stand-in for
 Claude Code (`brain/test/support/stand-in-claude.mjs`) that speaks the same JSON lines with made-up words, so no
 test uses the plan. What they cover, file by file: [`docs/brain.md`](brain.md#tests).
 
 ## The app's logic: `ios/scripts/core-test.sh`
 
-239 tests of `ios/Packages/SpotterCore` on the Mac: the words the app listens for, the windows for follow-ups
+240 tests of `ios/Packages/SpotterCore` on the Mac: the words the app listens for, the windows for follow-ups
 and replies, the filter for the guide's own voice, the end of a question, the sentences handed to the voice,
 the brain client over real HTTP against a small server inside the test, and the session loop with made-up
 glasses, a made-up recogniser and a clock the test moves by hand. No simulator, no sound, no kit.

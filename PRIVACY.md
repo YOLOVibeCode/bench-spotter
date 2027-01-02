@@ -28,7 +28,7 @@ into the file beside the picture (place, time, device) leaves the phone.
 |---|---|---|
 | Glasses | Nothing by this app. | |
 | iPhone | Settings; the brain's address and token (in the Keychain). | Pictures, sound, questions, answers. The last question and answer are shown on the Session screen and are gone when the session ends. |
-| Mac | The brain's settings and token, in `~/.config/bench-spotter/` or beside whatever settings file is used. Claude Code's own small state file in the home folder, rewritten at every start, and one empty folder per start in the Mac's per-user temporary folder, named after the path of the notes folder. Neither holds words or pictures (looked at by hand on 2026-11-28, Claude Code 2.1.332). | Pictures, questions, answers, the conversation. Claude Code is started with its session file switched off, and its usage reports and error reports switched off. While a session is open the brain holds in memory which walkthrough and step the wearer is on, also after the conversation was closed for being idle; nothing else, and nothing on disk. |
+| Mac | The brain's settings and token, in `~/.config/bench-spotter/` or beside whatever settings file is used. Claude Code's own small state file in the home folder, rewritten at every start, and one empty folder per start in the Mac's per-user temporary folder, named after the path of the notes folder. Neither holds words or pictures (looked at by hand on 2026-11-28, Claude Code 2.1.332). Only when the owner switches on the bench log (setting `benchLog`, off by default): the words of every question and answer, the pictures as the setting `benchLogPictures` says (every one by default), and a sheet of what the guide recorded, in that folder inside the notes, readable by that user of the Mac only. See "The bench log" below. | Sound, ever. Without the bench log: pictures, questions, answers, the conversation. Claude Code is started with its session file switched off, and its usage reports and error reports switched off. While a session is open the brain holds in memory which walkthrough and step the wearer is on, also after the conversation was closed for being idle; nothing else, and nothing on disk. |
 | Anthropic | What was sent to Claude is kept by Anthropic under the terms of the owner's plan. On the consumer plans that is 30 days, or 5 years when the account's setting "help improve Claude" is on, and then it may be used to train models. Source: https://code.claude.com/docs/en/data-usage | |
 | Meta | The app switches off the kit's usage reporting (`Analytics` `OptOut` in its settings). Using the glasses and the Meta AI app is under Meta's own terms. | |
 
@@ -43,12 +43,28 @@ a service only to provide what the wearer asked for.
   capture light must stay visible.
 - The guide is told never to identify or describe people in a picture.
 
+## The bench log
+
+Off by default. The owner switches it on in the brain's settings on the Mac, and the app then says on the Session
+screen and in Settings that "the Mac keeps what is said and seen". It keeps:
+
+- every question or command and every answer, as text, with the time and the walkthrough step;
+- the picture the guide was sent with each, as the phone sent it (the phone has already made it again from its
+  pixels, so no place or time is stored in it); `benchLogPictures` can keep only the pictures of answers that
+  recorded something, or none;
+- a sheet with the latest state of each item the guide recorded with the wearer.
+
+It stays on the Mac, in a folder inside the notes with a `.gitignore` that keeps git out. The guide may read it
+when the wearer asks about an earlier session, and what it reads goes to Claude like any other note. It is never
+sent anywhere else. The camera sees what the wearer looks at, so with the log on a picture of anyone in view is
+kept: do not use it around people who have not agreed to it.
+
 ## Deleting
 
 - **Phone:** in the app's Settings press "Forget the brain", then delete the app. Deleting the app alone leaves
   the brain's address and token in the phone's Keychain (iOS keeps them); the app removes such a left-over at its
   first start after it is installed again.
-- **Mac:** stop the brain. Delete `~/.config/bench-spotter/`, and the `token` beside any other settings file you used. If you paired a phone, delete the pairing link from any clipboard history tool.
+- **Mac:** stop the brain. Delete `~/.config/bench-spotter/`, and the `token` beside any other settings file you used. If you paired a phone, delete the pairing link from any clipboard history tool. With the bench log on, delete its folder inside the notes (a day's file and its folder of pictures can be deleted on their own), and set `benchLog` to `""` to stop it.
 - **Anthropic:** what was sent through Claude Code is deleted on Anthropic's schedule above. The setting is in the
   Claude account's settings, under Privacy.
 

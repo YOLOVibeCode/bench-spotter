@@ -62,6 +62,7 @@ struct SettingsView: View {
         Section {
             FactRow("Paired with", model.brainAddress ?? "nothing yet")
             if model.brainAddress != nil { brainState }
+            if let logs = model.brainLogs { FactRow("Bench log", logs ? "On: kept on the Mac" : "Off: nothing is kept") }
             ForEach(model.brainAddressWarnings, id: \.self) { warning in
                 Text(warning).font(.callout).foregroundStyle(.orange)
             }
@@ -103,7 +104,7 @@ struct SettingsView: View {
         } header: {
             Text("Brain")
         } footer: {
-            Text("On the Mac, \"npm run pair\" in the brain folder puts the pairing link on the clipboard. Press Paste. The address and the token are kept in the phone's Keychain, and the token is never shown. Pairing asks the brain once whether it answers.")
+            Text("On the Mac, \"npm run pair\" in the brain folder puts the pairing link on the clipboard. Press Paste. The address and the token are kept in the phone's Keychain, and the token is never shown. Pairing asks the brain once whether it answers. The bench log is switched on and off on the Mac, in the brain's settings.")
         }
     }
 

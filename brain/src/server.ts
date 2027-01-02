@@ -4,9 +4,11 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { BenchLogError } from './benchlog.ts';
+import type { BenchLog, Outcome } from './benchlog.ts';
 import type { Brain } from './brains/brain.ts';
 import { BrainError, COMMANDS, DETAILS, KINDS, LIMITS, SAY, isId } from './protocol.ts';
-import type { AskInput, Command, Detail, ErrorCode, Kind, RefusalCode, WalkPlace } from './protocol.ts';
+import type { AskInput, BenchRecord, Command, Detail, ErrorCode, Kind, Meta, RefusalCode, WalkPlace } from './protocol.ts';
 import { everyNetworkProblem } from './settings.ts';
 import { bearer, sameToken } from './token.ts';
 
@@ -20,6 +22,8 @@ export interface ServiceOptions {
   version: string;
   /** Milliseconds between two keep-alive comment lines on an open answer. */
   pingMs?: number;
+  /** The bench log, when the owner switched it on. Without it nothing of a session is kept. */
+  benchLog?: BenchLog | null;
   log?: (line: string) => void;
 }
 
@@ -185,10 +189,22 @@ export function createService(options: ServiceOptions): Service {
   const pingMs = options.pingMs ?? 5_000;
   const idleMs = options.idleMinutes * 60_000;
   const sessions = new Map<string, Entry>();
+  const benchLog = options.benchLog ?? null;
   /** One for each answer that is open: it resolves when that answer's stream has ended. */
   const answers = new Set<Promise<void>>();
   let chain: Promise<unknown> = Promise.resolve();
   let closing = false;
+
+  /** Writes to the bench log, when it is on. A write that fails is told in the brain's log and never stops an answer. */
+  function keep(write: (into: BenchLog) => void): void {
+    if (!benchLog) return;
+    try {
+      write(benchLog);
+    } catch (error) {
+      const why = error instanceof BenchLogError ? error.message : ((error as NodeJS.ErrnoException).code ?? 'an error');
+      log(`bench log: not written (${why})`);
+    }
+  }
 
   /** Starts and ends happen one at a time, so "one live session" cannot be raced. */
   function inTurn<T>(work: () => Promise<T>): Promise<T> {
@@ -218,6 +234,7 @@ export function createService(options: ServiceOptions): Service {
     }
     const known = Boolean(entry) || brain.has(id);
     await brain.end(id);
+    if (entry) keep((into) => into.session(new Date(), 'ended'));
     return known;
   }
 
@@ -243,6 +260,7 @@ export function createService(options: ServiceOptions): Service {
       entry = { id, lastActive: Date.now(), latest: 0, tail: Promise.resolve(), active: null, idleTimer: undefined };
       sessions.set(id, entry);
       log('session started');
+      keep((into) => into.session(new Date(), 'started'));
     }
     touch(entry);
     return entry;
@@ -274,12 +292,18 @@ export function createService(options: ServiceOptions): Service {
 
   async function handleHealth(res: ServerResponse): Promise<void> {
     const health = await brain.health();
-    sendJson(res, 200, { version, brain: brain.name, model: brain.model, signedIn: health.signedIn });
+    sendJson(res, 200, { version, brain: brain.name, model: brain.model, signedIn: health.signedIn, benchLog: benchLog !== null });
   }
 
   async function handleAsk(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const { session, input, resume } = parseAsk(await readJson(req, LIMITS.askBodyBytes));
+    const at = new Date();
     const startedAt = performance.now();
+    // For the bench log: what the wearer heard, where they ended up, what the guide recorded, how it ended.
+    let outcome: Outcome | null = null;
+    let heard = '';
+    let lastMeta: Meta | null = null;
+    const records: BenchRecord[] = [];
     const elapsed = () => Math.round(performance.now() - startedAt);
 
     res.writeHead(200, {
@@ -332,6 +356,7 @@ export function createService(options: ServiceOptions): Service {
           log(`start failed: ${error instanceof BrainError ? error.code : 'internal'}`);
           if (error instanceof BrainError) send('error', { code: error.code, say: error.say });
           else send('error', { code: 'brain_restarted', say: SAY.internal });
+          outcome = { kind: 'error', say: error instanceof BrainError ? error.say : SAY.internal };
           return;
         }
       }
@@ -347,6 +372,7 @@ export function createService(options: ServiceOptions): Service {
       await before;
       if (closed || ticket !== entry.latest || sessions.get(session) !== entry) {
         send('done', { interrupted: true, firstTextMs: null, totalMs: elapsed() });
+        outcome = { kind: 'cut' };
         return;
       }
 
@@ -356,31 +382,43 @@ export function createService(options: ServiceOptions): Service {
       for await (const event of brain.ask(session, input)) {
         switch (event.type) {
           case 'meta':
+            lastMeta = event.meta;
             send('meta', event.meta);
+            break;
+          case 'record':
+            // For the bench log only. The app is not sent it: the guide says in words what it noted.
+            records.push(event.record);
             break;
           case 'working':
             working();
             break;
           case 'text':
             if (firstTextMs === null) firstTextMs = elapsed();
+            heard += event.text;
             send('text', { text: event.text });
             break;
           case 'done':
             ended = true;
+            outcome = event.interrupted ? { kind: 'cut' } : { kind: 'done' };
             send('done', { interrupted: event.interrupted, firstTextMs, totalMs: elapsed() });
             break;
           case 'error':
             ended = true;
+            outcome = { kind: 'error', say: event.say };
             log(`answer failed: ${event.code}`);
             send('error', { code: event.code, say: event.say });
             break;
         }
       }
-      if (!ended) send('error', { code: 'brain_restarted', say: SAY.internal });
+      if (!ended) {
+        outcome = { kind: 'error', say: SAY.internal };
+        send('error', { code: 'brain_restarted', say: SAY.internal });
+      }
     } catch (error) {
       log(`answer failed: ${error instanceof BrainError ? error.code : 'internal'}`);
       if (error instanceof BrainError) send('error', { code: error.code, say: error.say });
       else send('error', { code: 'brain_restarted', say: SAY.internal });
+      outcome = { kind: 'error', say: error instanceof BrainError ? error.say : SAY.internal };
     } finally {
       clearInterval(ping);
       if (entry) {
@@ -389,6 +427,9 @@ export function createService(options: ServiceOptions): Service {
       }
       release();
       if (!res.writableEnded) res.end();
+      // After the answer has gone: writing the log never holds the wearer up.
+      const how = outcome;
+      if (how) keep((into) => into.exchange({ at, input, answer: heard, meta: lastMeta, records, outcome: how }));
     }
   }
 

@@ -6,7 +6,7 @@ The desk client talks to the same service from a terminal, so the brain can be t
 
 Both live in `brain/`. They need Node 26 and nothing else: no packages are installed.
 
-**State (2026-11-28; login service 2027-01-01):** built; 446 tests pass without Claude. The manual check against the real Claude Code
+**State (2026-11-28; login service 2027-01-01; bench log 2027-01-02):** built; 521 tests pass without Claude. The manual check against the real Claude Code
 passed R11 to R15 on the rules as they are now twice in a row on the fast setting and once on the careful one, and its
 three extra parts passed once; the runs are written down in [The manual check](#the-manual-check-with-the-real-claude-code). The
 owner's own notes were tried through the desk client the same evening (three requests to be guided, with side
@@ -44,6 +44,8 @@ path in the environment variable `SPOTTER_CONFIG`, or start with `--config <file
 | `rotateAfterPictures` | `40` | After this many pictures the conversation is replaced by a fresh one, once the session has been quiet for 30 seconds and the guide waits for nothing; at twice as many, at once. See [How a walkthrough is kept](#how-a-walkthrough-is-kept). |
 | `claudePath` | `"claude"` | The Claude Code program: a name looked up on `PATH`, or a full path. |
 | `maxSessions` | `1` | How many sessions may be live at once. A new one ends the oldest. |
+| `benchLog` | `""` | The [bench log](#the-bench-log): a folder inside the knowledge folder, for example `"bench-log"`, where the brain writes every message and answer with the pictures, and a sheet of what the guide recorded. Empty: the log is off, and nothing of a session is kept. Refused: a full path, a folder outside the notes or a link that leads out of them, the notes folder itself, `.claude`, a name with a comma or a square bracket. The fake brain keeps no log, and says so; `npm run pair`, the desk client and `npm run service -- status` do not look at this setting. |
+| `benchLogPictures` | `"all"` | Which pictures the bench log keeps: `"all"`, `"records"` (only with an answer that recorded something and was heard) or `"none"`. |
 
 The settings are checked at start. A wrong one stops the brain with one sentence that names it. A setting the
 brain does not know is refused, so a typing mistake cannot hide.
@@ -126,7 +128,7 @@ The same for every brain. JSON in, JSON out, except `/ask`, which answers with a
 
 | Call | Body | Answer |
 |---|---|---|
-| `GET /health` | | `{"version":"0.1.0","brain":"claude-code","model":"claude-sonnet-5","signedIn":true}` |
+| `GET /health` | | `{"version":"0.1.0","brain":"claude-code","model":"claude-sonnet-5","signedIn":true,"benchLog":false}`. `benchLog` says whether the brain keeps a [bench log](#the-bench-log); the app shows it. |
 | `POST /start` | `{"session":"<id>"}` | `{"session":"<id>","brain":"claude-code","model":"claude-sonnet-5"}` once the notes are read. Starting a live session again does nothing, or wakes its conversation up again. |
 | `POST /ask` | below | An event stream, below. |
 | `POST /end` | `{"session":"<id>"}` | `{"session":"<id>","ended":true}`. `false` when there was no such session; that is not an error. |
@@ -291,6 +293,7 @@ count: the walkthrough stays where it was before the message.
 | `fake working` | Sends `working`, waits a third of a second, then answers. |
 | `fake slow` | The long answer at a quarter of the speed: about nine seconds. For replacing and cancelling. |
 | `fake silence` | Nothing for 12 seconds, then the answer. Only the comment lines arrive meanwhile. |
+| `fake record <item>` and `fake record <item> <works\|fixed\|fix\|parts>` | Hands the service a record for the bench log, after `meta`, with the words `recorded by the fake brain`, and answers `Noted: <item>.` or `Noted: <item>, needs parts.`; `walk` and `step` stay as they are. The fake brain keeps no log itself: with the service's log on (in the tests) the record is written there. |
 
 ## What the Claude Code process may do, and what it loads
 
@@ -327,8 +330,8 @@ the brain did not send all the same, it is stopped and not a word of that answer
 that started the brain. The switches turn off Claude Code's own memory files, its second "advisor" model, its
 usage reports and its error reports; with `thinking` `off` a fifth sets the thinking allowance to zero.
 
-**What is kept:** nothing by the brain. The picture goes from memory to the process as text and is never
-written to a file. Claude Code is started without a session file. When the session ends the process ends, and
+**What is kept:** nothing by the brain, unless the owner switches the [bench log](#the-bench-log) on. The picture
+goes from memory to the process as text, and only the bench log ever writes it to a file. Claude Code is started without a session file. When the session ends the process ends, and
 the conversation with it. Claude Code itself rewrites its own small state file in the home folder on every
 start, as it always does; no words or pictures are in it. On 2026-11-28 it also left one empty folder in the
 Mac's per-user temporary folder for each start, named after the path of the notes folder, with no file in it.
@@ -452,6 +455,62 @@ the phrases from there.
 | `look` | `look` |
 | `leave` | `leave this walk` |
 
+## The bench log
+
+Off until the owner sets `benchLog` in the settings. Then the brain keeps a running record of every session on
+the Mac, so the wearer can come back to what was seen and done: by reading it, or by asking the guide.
+
+```
+<knowledge folder>/bench-log/
+  .gitignore            "*": git never picks the log up, even when the notes are a repository
+  2027-01-02.md         every message and answer of that day, in order, with the time
+  2027-01-02/           the pictures the guide looked at, as the phone sent them
+    10-42-13.jpg
+  sheet.md              one row per item: the latest state the guide recorded with the wearer
+```
+
+**Who writes it.** The brain's own code, when an answer has ended: the wearer's words (a spoken command as the
+command), the answer as it was sent, the walkthrough and the step, the picture, and how the answer ended (cut off,
+or the sentence the wearer heard when none came). A session's start and end get a line too. Claude Code still has
+no tool that writes. A write that fails is one line in the brain's own log; the answer is never held up by it.
+
+**What the guide adds: records.** The priming line says `[bench log] bench-log` when the log is on, and only
+then do the rules in `brain/prompt/guide.md` let the guide mark what the wearer settled, on a line of its own after
+the state line that is never spoken:
+
+```
+@@ record item=U14 verdict=parts speaker lead
+```
+
+`verdict` is `works`, `fixed` (it works after a repair), `fix` (needs a repair) or `parts` (needs parts). A record
+with an item and a verdict goes into the day's log and onto the sheet, where it takes the row of that item; one
+without a verdict is a note, in the day's log only. The guide says in words what it noted. A record from an answer
+that was cut off or failed is written in the log, marked, and not put on the sheet: the wearer did not hear it. The
+reader is forgiving, as with the state line: the order of the parts, a few other spellings of the verdicts
+(`needs-parts`, `ok`), an item in quotes and a record written on the state line's own line are all understood.
+
+**The sheet** is a Markdown table, sorted by item the way a person counts (U2 before U10). It can be edited by
+hand: the brain reads the rows back and keeps those it did not write. If the table is gone, the brain leaves the
+file alone and says so in its log.
+
+**Reading it back.** The log lies inside the knowledge folder, so the guide can read it with the tools it
+already has. Asked "what did we find on that one yesterday?", "what is still open?" or "where did I stop?", it
+reads the sheet or searches the day files.
+
+**Tried with the real Claude Code** on 2027-01-02, through the desk client, against a copy of the made-up notes in
+`brain/test/kb/` (about 16 model turns on the plan, fast setting). "Unit 7 works fine now" was recorded as fixed,
+"it still works" as works, "needs new screws" as needs parts, "write down that the bench supply reads nine volts"
+as a note, and a new session asked "what did we find on unit twelve earlier today?" looked the log up and answered
+from it. Two faults showed and were fixed the same day: the model wrote `item=none` for a note about no item (now
+read as no item), and once recorded "note that the cord looks worn" as needs a fix (the rules now say a request to
+note something is a note). With the first wording it also asked before recording a state the wearer had already
+said; the rules now take the wearer's own words as agreement. Not tried: the owner's own notes, a walkthrough, a
+picture, or the app on a phone.
+
+**Privacy.** The folder and its files are for this user of the Mac only (mode 700 and 600). Nothing of the log
+leaves the Mac except the parts the guide reads to answer, which go to Claude like the rest of the notes. The app
+says on the Session screen and in Settings when the brain keeps a log. See [PRIVACY.md](../PRIVACY.md).
+
 ## Tests
 
 ```
@@ -459,17 +518,18 @@ cd brain
 npm test
 ```
 
-446 tests, about 37 seconds, no Claude and no plan. They use a temporary folder for settings, token and notes,
+521 tests, about 37 seconds, no Claude and no plan. They use a temporary folder for settings, token and notes,
 and never the owner's real ones.
 
 | File | What it covers |
 |---|---|
-| `test/stateline.test.ts` | The state line as a table of cases, with the badly written ones; words on the same line; taking it out of text cut at every possible place; the memory of two walkthroughs; the wait that stands. |
-| `test/server.test.ts` | Every call and every event over real HTTP; the token; every limit; replacing and cancelling an answer; a "next" that was cut off; one live session; rest after the idle time; a clean end when the service stops; every spelling of "every network"; the comment lines. |
-| `test/claude-code.test.ts` | Brain A against the stand-in: the environment and command line the process really receives; priming; pieces of text; look-ups; a missing or badly placed state line; the picture; interrupt and kill; answers that were cut off; hang, crash, a process that leaves at once or will not leave; the resume line; replacement after pictures; the check of what Claude Code started with; sign-in, plan limit and extra usage. |
+| `test/stateline.test.ts` | The state line as a table of cases, with the badly written ones; words on the same line; taking it out of text cut at every possible place; the memory of two walkthroughs; the wait that stands; the record line as a table of cases, and one written on the state line's own line. |
+| `test/benchlog.test.ts` | The bench log on its own: the day's file, commands, cut-off and failed answers, a new day, the session lines, the modes of the folder and its files, the `.gitignore`; the three picture settings and two pictures in one second; states on the sheet, notes in the log only, a later state taking the row, rows changed by hand kept, a bar inside a cell, a sheet without its table left alone. |
+| `test/server.test.ts` | Every call and every event over real HTTP; the token; every limit; replacing and cancelling an answer; a "next" that was cut off; one live session; rest after the idle time; a clean end when the service stops; every spelling of "every network"; the comment lines; with the bench log on, a session written with its picture and record (and the record not sent to the app), a failed answer written, a log that cannot be written never stopping an answer; with it off, nothing written. |
+| `test/claude-code.test.ts` | Brain A against the stand-in: the environment and command line the process really receives; priming; pieces of text; look-ups; a missing or badly placed state line; the picture; interrupt and kill; answers that were cut off; hang, crash, a process that leaves at once or will not leave; the resume line; replacement after pictures; the check of what Claude Code started with; sign-in, plan limit and extra usage; the `[bench log]` line in the priming message, and record lines handed on and never spoken. |
 | `test/fake-brain.test.ts` | The fake brain's answers, its switches and its whole walkthrough. |
 | `test/desk-client.test.ts` | What a typed line means; the event-stream reader; a typed path; `spotter --once` and the typing mode run as programs, with lines piped in and with a stand-in for the Mac's speech. |
-| `test/main.test.ts` | `npm start` and `npm run fake` run as programs: the token file, the refusal next to an API key, the sentences for a missing settings file and a port in use; that stopping ends Claude Code; that a session with pictures leaves no file in the brain's temporary folder, the home folder or the notes. |
+| `test/main.test.ts` | `npm start` and `npm run fake` run as programs: the token file, the refusal next to an API key, the sentences for a missing settings file and a port in use; that stopping ends Claude Code; that a session with pictures leaves no file in the brain's temporary folder, the home folder or the notes; that with the bench log on it says so at the start and writes in the log folder only. |
 | `test/service.test.ts` | The login service: its file (Node on the entry file with the settings named, started at login and again after an error, output to the log, no variable but the search path, read by `plutil`), what is read from launchd (state, process number, exit code, never the arguments), and install, status and remove against a stand-in launchd: an agent already there is stopped first, a port that stays busy is refused with nothing written, no token and bad settings are refused, the token and an API key from the shell never reach the file or the screen. |
 | `test/settings.test.ts`, `test/token.test.ts`, `test/guide.test.ts`, `test/picture.test.ts` | Settings and their refusals; the token and pairing; the rules and the command table; the generated test picture. |
 | `test/check-live.test.ts` | The manual check itself, run against the stand-in with answer sheets: one that follows the rules, and wrong ones, among them the answers the real model gave when it failed. |
@@ -651,7 +711,8 @@ brain/
   src/settings.ts         reading and checking the settings
   src/token.ts            the token
   src/guide.ts            reads the command table; builds the lines sent to Claude
-  src/stateline.ts        reads and removes the state line; remembers the walkthrough
+  src/stateline.ts        reads and removes the state line and the bench log's record line; remembers the walkthrough
+  src/benchlog.ts         the bench log: the day's file, the pictures, the sheet
   src/brains/brain.ts     the one interface for every brain
   src/brains/claude-code.ts   brain A
   src/brains/fake.ts      the fake brain

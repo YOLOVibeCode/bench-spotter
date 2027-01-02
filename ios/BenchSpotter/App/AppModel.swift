@@ -26,6 +26,8 @@ final class AppModel {
     /// Whether the brain answered when it was last checked, with Claude Code signed in. Nil before a check, during
     /// one, and when there is no pairing. Not kept: each run of the app checks again.
     private(set) var brainReady: Bool?
+    /// Whether the brain said it keeps a bench log on the Mac, when it was last asked. `nil`: not known.
+    private(set) var brainLogs: Bool?
     /// A pairing link that opened the app, waiting for the owner's yes. Nothing is saved before that. The
     /// token is in it and is never shown.
     private(set) var proposedPairing: PairingLink?
@@ -201,6 +203,7 @@ final class AppModel {
         brainAddress = pairingLink.url.absoluteString
         brainCheck = nil
         brainReady = nil
+        brainLogs = nil
         proposedPairing = nil
         note = "Paired with the brain."
     }
@@ -210,6 +213,7 @@ final class AppModel {
         brainAddress = nil
         brainCheck = nil
         brainReady = nil
+        brainLogs = nil
         proposedPairing = nil
         note = "The pairing was removed."
     }
@@ -219,10 +223,12 @@ final class AppModel {
         guard let pairingLink = pairing.load() else {
             brainCheck = "Not paired with a brain yet."
             brainReady = nil
+            brainLogs = nil
             return
         }
         brainCheck = "Asking ..."
         brainReady = nil
+        brainLogs = nil
         let client = HTTPBrainClient(pairing: pairingLink, timeouts: settings.all.spotter.brainTimeouts)
         let began = ContinuousClock.now
         do {
@@ -236,8 +242,10 @@ final class AppModel {
             if let signedIn = health.signedIn {
                 parts.append(signedIn ? "Claude Code is signed in." : "Claude Code is NOT signed in on the Mac.")
             }
+            if health.benchLog == true { parts.append("The bench log is on: the Mac keeps what is said and seen.") }
             brainCheck = parts.joined(separator: " ")
             brainReady = health.signedIn != false
+            brainLogs = health.benchLog
         } catch {
             let problem = BrainProblem.classify(error)
             brainCheck = "\(problem?.say ?? "The check was stopped.") (\(problem?.code ?? "cancelled"))"

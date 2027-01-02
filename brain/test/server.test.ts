@@ -1,10 +1,11 @@
 // The four calls and the five events, over real HTTP on this computer, with the fake brain behind them.
 
 import assert from 'node:assert/strict';
-import { chmodSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
 import { after, describe, it } from 'node:test';
+import { BenchLog, SHEET_FILE, dayOf } from '../src/benchlog.ts';
 import { FakeBrain } from '../src/brains/fake.ts';
 import { BrainClient, Refused } from '../src/desk/client.ts';
 import type { ServerEvent } from '../src/desk/client.ts';
@@ -56,7 +57,7 @@ describe('the token', () => {
 describe('GET /health', () => {
   it('returns the version, the brain, the model and the sign-in', async () => {
     const { client } = await service();
-    assert.deepEqual(await client.health(), { version: '0.0.0-test', brain: 'fake', model: 'fake', signedIn: true });
+    assert.deepEqual(await client.health(), { version: '0.0.0-test', brain: 'fake', model: 'fake', signedIn: true, benchLog: false });
   });
 });
 
@@ -590,5 +591,68 @@ describe('where the brain listens', () => {
       req.end();
     });
     assert.match(text, /data: \{"text":"hello "\}\n\nevent: text\ndata: \{"text":"in "\}\n\nevent: text\ndata: \{"text":"pieces"\}/);
+  });
+});
+
+describe('the bench log', () => {
+  function logIn(pictures: 'all' | 'records' | 'none' = 'all'): BenchLog {
+    return new BenchLog({ dir: join(tempDir('kb'), 'bench-log'), pictures });
+  }
+  const today = () => readFileSync(join(logDir, `${dayOf(new Date())}.md`), 'utf8');
+  let logDir = '';
+
+  it('health says whether the log is on', async () => {
+    const log = logIn();
+    const { client } = await service({ benchLog: log });
+    assert.equal(((await client.health()) as { benchLog?: boolean }).benchLog, true);
+  });
+
+  it('writes the session, each message and answer, the picture and the record; the app is not sent the record', async () => {
+    const log = logIn();
+    logDir = log.dir;
+    const { client } = await service({ benchLog: log });
+    await client.start('log1');
+    const picture = fakeJpeg(3000);
+    const events = await ask(client, { session: 'log1', text: 'fake record U12 parts', image: picture.toString('base64') });
+    assert.equal(spoken(events), 'Noted: U12, needs parts.');
+    assert.ok(!events.some((event) => (event.event as string) === 'record'), 'records stay on the Mac');
+    await ask(client, { session: 'log1', command: 'next' });
+    await client.end('log1');
+
+    const text = today();
+    assert.match(text, /\*[\d:]+ · A session started\.\*/);
+    assert.match(text, /\*\*You:\*\* fake record U12 parts\n\n\*\*Guide:\*\* Noted: U12, needs parts\.\n\n!\[Picture at [\d:]+\]\([\d-]+\/[\d-]+\.jpg\)\n\n> \*\*U12 · Needs parts:\*\* recorded by the fake brain\n/);
+    assert.match(text, /\*\*You:\*\* \*\(next\)\*\n\n\*\*Guide:\*\* No walkthrough is in progress\./);
+    assert.match(text, /\*[\d:]+ · A session ended\.\*\n\n$/);
+    const pictures = readdirSync(join(log.dir, dayOf(new Date())));
+    assert.equal(pictures.length, 1);
+    assert.deepEqual(readFileSync(join(log.dir, dayOf(new Date()), pictures[0])), picture);
+    assert.match(readFileSync(join(log.dir, SHEET_FILE), 'utf8'), /\| U12 \| Needs parts \| recorded by the fake brain \|/);
+  });
+
+  it('writes an answer that failed, with what the wearer was told', async () => {
+    const log = logIn();
+    logDir = log.dir;
+    const { client } = await service({ benchLog: log });
+    await ask(client, { session: 'log2', text: 'fake error timeout' });
+    assert.match(today(), /\*\*You:\*\* fake error timeout\n\n\*\*Guide:\*\* \*\(no answer: This is the fake error timeout\.\)\*/);
+  });
+
+  it('a log that cannot be written never stops an answer; the brain says so in its own log', async () => {
+    const kb = tempDir('kb');
+    writeFileSync(join(kb, 'bench-log'), 'a file where the folder should be');
+    const { client, logs } = await service({ benchLog: new BenchLog({ dir: join(kb, 'bench-log'), pictures: 'all' }) });
+    const events = await ask(client, { session: 'log3', text: 'fake record U1 works' });
+    assert.equal(spoken(events), 'Noted: U1, works.');
+    assert.equal(events[events.length - 1].event, 'done');
+    await waitFor(() => logs.some((line) => /^bench log: not written \((EEXIST|ENOTDIR)\)$/.test(line)));
+  });
+
+  it('without the log, nothing of a session is written', async () => {
+    const kb = tempDir('kb');
+    const { client } = await service();
+    await ask(client, { session: 'log4', text: 'fake record U1 works', image: fakeJpeg(1000).toString('base64') });
+    assert.deepEqual(readdirSync(kb), []);
+    assert.ok(!existsSync(join(kb, 'bench-log')));
   });
 });

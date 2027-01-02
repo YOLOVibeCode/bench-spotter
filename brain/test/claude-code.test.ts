@@ -1199,3 +1199,38 @@ describe('ending', () => {
     }
   });
 });
+
+describe('the bench log', () => {
+  it('names the log folder in the priming line only when the log is on', async () => {
+    const on = await started({ benchLog: 'bench-log' });
+    assert.equal((await say(on, '!prime')).text, 'PRIME "[prime] index.md, walks/lamp.md\\n[bench log] bench-log"');
+    const off = await started({ benchLog: '' });
+    assert.equal((await say(off, '!prime')).text, 'PRIME "[prime] index.md, walks/lamp.md"');
+  });
+
+  it('hands on a record line as a record, and never speaks it', async () => {
+    const script = [{ match: 'settled', reply: '@@ walk=demo step=2/4 expect=none look=no\n@@ record item=U14 verdict=parts speaker lead\nNoted: it needs a new speaker lead.' }];
+    const b = await started({ benchLog: 'bench-log' }, { script });
+    const got = await say(b, 'settled');
+    assert.equal(got.text, 'Noted: it needs a new speaker lead.');
+    assert.deepEqual(got.events.filter((event) => event.type === 'record'), [{ type: 'record', record: { item: 'U14', verdict: 'parts', text: 'speaker lead' } }]);
+    assert.deepEqual(got.meta, { walk: 'demo', step: 2, total: 4, expect: 'none', look: false });
+    assert.equal(got.last.type, 'done');
+  });
+
+  it('reads a record line written on the same line as the state line, and still reads the state', async () => {
+    const script = [{ match: 'one line', reply: '@@ walk=demo step=3/4 expect=none look=no @@ record item=U2 verdict=works\nNoted: it works.' }];
+    const b = await started({ benchLog: 'bench-log' }, { script });
+    const got = await say(b, 'one line');
+    assert.equal(got.text, 'Noted: it works.');
+    assert.equal(got.meta.step, 3);
+    assert.deepEqual(got.events.find((event) => event.type === 'record'), { type: 'record', record: { item: 'U2', verdict: 'works', text: '' } });
+  });
+
+  it('sends no record when the reply has none', async () => {
+    const b = await started({ benchLog: 'bench-log' });
+    const got = await say(b, 'guide me');
+    assert.ok(!got.kinds.includes('record'));
+    assert.ok(got.text.length > 0);
+  });
+});

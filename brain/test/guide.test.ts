@@ -53,7 +53,17 @@ describe('the rules for the guide say what the brief asks', () => {
     ['no ids or labels are spoken', /no file names, no ids, and no labels the notes use only for their own order.*call a procedure by what it does/],
     ['a picture answer keeps to three sentences', /An answer from a picture keeps to the three sentences as well/],
     ['no talk about its own look-ups', /never speak about your own reading or searching either/],
-    ['never claims to have logged something', /Never say that you logged, noted or saved something\. When a step asks for something to be written down, tell the wearer to write it down/],
+    ['never claims to have logged something without the bench log', /Without it, never say that you logged, noted or saved something\. When a step asks for something to be written down, tell the wearer to write it down/],
+    ['the record line only with the bench log', /The one exception is the record line of the bench log, below, and only when the bench log is on/],
+    ['the bench log part needs the line', /BENCH LOG\. Only when the priming message has a \[bench log\] line\. Without that line, skip this part/],
+    ['the record line, as the code reads it', /\n@@ record item=<name> verdict=<works\|fixed\|fix\|parts> <what, in a few words>\n/],
+    ['a record line is never spoken', /a record line, on its own line straight after the control line, never spoken and never mentioned/],
+    ['a verdict only from the wearer', /Give a verdict only when the wearer has said what state one item on the bench is in, or has said yes when you offered one/],
+    ['no guessed state', /When you do not know which item it is, ask before you record a state\. Never record a guess/],
+    ['a note has no verdict, even when it sounds like a fault', /note, log, write down or remember something.*that is a note: a record line without verdict, even when it sounds like a fault, and without item when it is about no one item/],
+    ['what was noted is said', /In the spoken part say in a few words what you noted/],
+    ['the log is read back', /When the wearer asks what was found or done before, what is still open, or where they stopped last time, read the sheet or search the day files/],
+    ['the bench log line', /\[bench log\] <folder> comes on its own line under \[prime\].*read it only when the wearer asks about an earlier session/],
     ['a draft is called a draft when it starts', /when the notes mark a procedure as a draft, as not approved, or as put together from other notes, say so in a few words in the reply that starts it/],
     ['cannot write', /You cannot write, save, log, change or run anything, and you never offer to/],
     ['hazards', /battery or mains power, say the hazard in a few words/],
@@ -95,6 +105,12 @@ describe('the lines the brain writes to Claude', () => {
   it('names the prime files', () => {
     assert.equal(primeLine(['index.md', 'procedures/no-sound.md']), '[prime] index.md, procedures/no-sound.md');
     assert.equal(primeLine([]), '[prime]');
+  });
+
+  it('names the bench log folder on a line of its own, only when the log is on', () => {
+    assert.equal(primeLine(['index.md'], 'bench-log'), '[prime] index.md\n[bench log] bench-log');
+    assert.equal(primeLine([], 'logs/bench'), '[prime]\n[bench log] logs/bench');
+    assert.equal(primeLine(['index.md'], ''), '[prime] index.md');
   });
 
   it('sends a question as it is', () => {

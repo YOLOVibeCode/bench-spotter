@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { NO_WALK } from '../src/protocol.ts';
-import type { Meta } from '../src/protocol.ts';
-import { StateLineStripper, WalkMemory, keepWait, parseStateLine, waitForQuestion, wordsAfterStateLine } from '../src/stateline.ts';
+import type { BenchRecord, Meta } from '../src/protocol.ts';
+import { StateLineStripper, WalkMemory, keepWait, parseRecordLine, parseStateLine, splitRecord, waitForQuestion, wordsAfterStateLine } from '../src/stateline.ts';
 import type { Piece } from '../src/stateline.ts';
 
 const at = (walk: string, step: number, total: number, expect: Meta['expect'] = 'none', look = false): Meta => ({ walk, step, total, expect, look });
@@ -306,5 +306,59 @@ describe('a reply that ends with a question while its state line waits for nothi
   it('leaves a reply alone that does not end with a question', () => {
     assert.deepEqual(waitForQuestion(at('no-sound', 6, 8), 'Why? Because the cable is loose.'), at('no-sound', 6, 8));
     assert.deepEqual(waitForQuestion(at('no-sound', 6, 8), ''), at('no-sound', 6, 8));
+  });
+});
+
+describe('the record line of the bench log, read as a table', () => {
+  const cases: Array<{ name: string; line: string; want: BenchRecord | null }> = [
+    { name: 'as the rules write it', line: '@@ record item=U14 verdict=parts speaker lead, left handle', want: { item: 'U14', verdict: 'parts', text: 'speaker lead, left handle' } },
+    { name: 'verdict first', line: '@@ record verdict=works item=U2', want: { item: 'U2', verdict: 'works', text: '' } },
+    { name: 'a colon before the words', line: '@@ record item=U34 verdict=fix: the lens is cracked', want: { item: 'U34', verdict: 'fix', text: 'the lens is cracked' } },
+    { name: 'a note for one item', line: '@@ record item=U14 replaced fuse F1', want: { item: 'U14', text: 'replaced fuse F1' } },
+    { name: 'a note for no item', line: '@@ record the bench supply reads nine volts', want: { item: '', text: 'the bench supply reads nine volts' } },
+    { name: '"item=none" is no item', line: '@@ record item=none bench supply reads nine volts', want: { item: '', text: 'bench supply reads nine volts' } },
+    { name: '"item=null" and "item=-" too', line: '@@ record item=- verdict=works the meter', want: { item: '', text: 'the meter' } },
+    { name: '"note" in place of "record"', line: '@@ note item=U1 verdict=fixed new switch', want: { item: 'U1', verdict: 'fixed', text: 'new switch' } },
+    { name: 'a verdict in words', line: '@@ record item=U1 verdict=needs-parts speaker', want: { item: 'U1', verdict: 'parts', text: 'speaker' } },
+    { name: 'a verdict with capitals', line: '@@ record item=U1 verdict=Needs_a_fix loose wire', want: { item: 'U1', verdict: 'fix', text: 'loose wire' } },
+    { name: '"state" for verdict', line: '@@ record item=U1 state=ok', want: { item: 'U1', verdict: 'works', text: '' } },
+    { name: 'a verdict it does not know is left out', line: '@@ record item=U1 verdict=maybe flickers', want: { item: 'U1', text: 'flickers' } },
+    { name: 'a verdict with no item is a note', line: '@@ record verdict=parts some wire', want: { item: '', text: 'some wire' } },
+    { name: 'an item in quotes, with a space', line: '@@ record item="U 14" verdict=works', want: { item: 'U-14', verdict: 'works', text: '' } },
+    { name: 'an item in angle brackets', line: '@@ record item=<U14> verdict=works', want: { item: 'U14', verdict: 'works', text: '' } },
+    { name: 'wrapped in back-ticks', line: '`@@ record item=U1 verdict=works`', want: { item: 'U1', verdict: 'works', text: '' } },
+    { name: 'long words are cut', line: `@@ record ${'a'.repeat(400)}`, want: { item: '', text: 'a'.repeat(300) } },
+    { name: 'nothing to record', line: '@@ record', want: null },
+    { name: 'only a verdict', line: '@@ record verdict=works', want: null },
+    { name: 'a state line', line: '@@ walk=none step=0/0 expect=none look=no', want: null },
+    { name: 'words', line: 'record item=U1 verdict=works', want: null },
+  ];
+  for (const { name, line, want } of cases) {
+    it(name, () => assert.deepEqual(parseRecordLine(line), want));
+  }
+});
+
+describe('a record line written on the same line as the state line', () => {
+  it('is split from it, with or without its own "@@"', () => {
+    assert.deepEqual(splitRecord('@@ walk=none step=0/0 expect=none look=no @@ record item=U1 verdict=works'), {
+      state: '@@ walk=none step=0/0 expect=none look=no ',
+      record: '@@ record item=U1 verdict=works',
+    });
+    assert.deepEqual(splitRecord('@@ walk=none step=0/0 expect=none look=no record item=U1 verdict=works'), {
+      state: '@@ walk=none step=0/0 expect=none look=no ',
+      record: '@@ record item=U1 verdict=works',
+    });
+  });
+
+  it('leaves a state line alone, and a record line alone', () => {
+    assert.deepEqual(splitRecord('@@ walk=x step=1/2 expect=none look=no'), { state: '@@ walk=x step=1/2 expect=none look=no', record: '' });
+    assert.deepEqual(splitRecord('@@ record item=U1 verdict=works'), { state: '', record: '@@ record item=U1 verdict=works' });
+    assert.deepEqual(splitRecord('@@ walk=none step=0/0 expect=none look=no Record the value.'), { state: '@@ walk=none step=0/0 expect=none look=no Record the value.', record: '' });
+  });
+
+  it('is taken out of the text like a state line, so it is never spoken', () => {
+    const stripper = new StateLineStripper();
+    const pieces = [...stripper.push('@@ walk=none step=0/0 expect=none look=no\n@@ record item=U1 verdict=works\nNoted: it works.'), ...stripper.end()];
+    assert.deepEqual(pieces, [{ state: '@@ walk=none step=0/0 expect=none look=no' }, { state: '@@ record item=U1 verdict=works' }, { text: 'Noted: it works.' }]);
   });
 });

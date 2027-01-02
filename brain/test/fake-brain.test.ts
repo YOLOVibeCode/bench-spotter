@@ -91,6 +91,19 @@ describe('the fake brain: fixed answers', () => {
     for (let n = 0; n < 2; n += 1) assert.equal((await say(brain, 'fake error brain_restarted')).events[0].type, 'error');
   });
 
+  it('"fake record" sends a record for the bench log after meta, and says what it noted; a walkthrough stays', async () => {
+    const brain = await fresh();
+    await say(brain, 'guide me');
+    const got = await say(brain, 'fake record U34 fix');
+    assert.deepEqual(got.events.map((event) => event.type).slice(0, 2), ['meta', 'record']);
+    assert.deepEqual(got.events[1], { type: 'record', record: { item: 'U34', verdict: 'fix', text: 'recorded by the fake brain' } });
+    assert.equal(got.text, 'Noted: U34, needs a fix.');
+    assert.equal(got.meta.step, 1);
+    const note = await say(brain, 'fake record U34');
+    assert.deepEqual(note.events[1], { type: 'record', record: { item: 'U34', text: 'recorded by the fake brain' } });
+    assert.equal(note.text, 'Noted: U34.');
+  });
+
   it('"fake reading" waits for a reading and the next reply ends the wait', async () => {
     const brain = await fresh();
     const asked = await say(brain, 'fake reading');

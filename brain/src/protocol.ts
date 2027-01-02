@@ -52,9 +52,32 @@ export interface AskInput {
   detail: Detail;
 }
 
+/** The states an item on the bench can be recorded in. */
+export const VERDICTS = ['works', 'fixed', 'fix', 'parts'] as const;
+export type Verdict = (typeof VERDICTS)[number];
+
+/** How the bench log and its sheet write each state. */
+export const VERDICT_WORDS: Readonly<Record<Verdict, string>> = Object.freeze({
+  works: 'Works',
+  fixed: 'Fixed',
+  fix: 'Needs a fix',
+  parts: 'Needs parts',
+});
+
+/**
+ * Something the guide marked for the bench log with a record line: the state of one item, or a note. `item` is
+ * empty for a note about no one item; `verdict` is missing for a note.
+ */
+export interface BenchRecord {
+  item: string;
+  verdict?: Verdict;
+  text: string;
+}
+
 /** What a brain hands back while it answers. The service adds the timings to `done`. */
 export type BrainEvent =
   | { type: 'meta'; meta: Meta }
+  | { type: 'record'; record: BenchRecord }
   | { type: 'working' }
   | { type: 'text'; text: string }
   | { type: 'done'; interrupted: boolean }
